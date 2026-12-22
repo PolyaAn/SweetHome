@@ -14,6 +14,7 @@ getTestBed().initTestEnvironment(
 );
 
 import './app/modules/home-module/utils/home-widget-controls.spec';
+import './app/modules/home-module/services/home-facade.service.spec';
 import './app/modules/books-module/books.component.spec';
 import './app/modules/products-module/products.component.spec';
 import './app/modules/auth/profile/admin-monitoring/admin-monitoring.component.spec';

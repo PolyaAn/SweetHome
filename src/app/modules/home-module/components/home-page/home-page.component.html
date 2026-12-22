@@ -1,11 +1,11 @@
 <main class="home-page" *ngIf="dashboard$ | async as dashboard">
   <ng-container *ngIf="uiState$ | async as state">
-    <section class="status-card" [class.loading]="state.loading">
-      <ng-container *ngIf="!state.loading; else statusSkeleton">
+    <section class="status-card" [class.loading]="state.loading || state.catalogLoading">
+      <ng-container *ngIf="!state.loading && !state.catalogLoading; else statusSkeleton">
         <div class="status-copy">
-          <h2>Всё в порядке</h2>
-          <p>{{ menuCaption(menuItems[1], dashboard) }} подключено</p>
-          <p>{{ dashboard.hiddenWidgetCount }} предупреждений</p>
+          <h2>{{ state.catalogError ? 'Нет данных от Home Assistant' : 'Умный дом' }}</h2>
+          <p>{{ menuCaption(menuItems[1], dashboard) }}</p>
+          <p>{{ menuCaption(menuItems[2], dashboard) }}</p>
         </div>
         <div class="metric-row">
           <div>
@@ -44,13 +44,13 @@
       <p>{{ state.error }}</p>
       <button type="button" (click)="reload()">Обновить</button>
     </section>
-  </ng-container>
 
-  <section class="empty" *ngIf="(uiState$ | async)?.loading === false && !dashboard.rooms.length && !dashboard.widgets.length">
-    <mat-icon fontIcon="home"></mat-icon>
-    <h2>Данные умного дома пока недоступны</h2>
-    <button type="button" (click)="reload()">Обновить</button>
-  </section>
+    <section class="empty" *ngIf="!state.loading && !state.error && !state.catalogError && !dashboard.rooms.length && !dashboard.widgets.length">
+      <mat-icon fontIcon="home"></mat-icon>
+      <h2>Данные умного дома пока недоступны</h2>
+      <button type="button" (click)="reload()">Обновить</button>
+    </section>
+  </ng-container>
 </main>
 
 <ng-template #statusSkeleton>

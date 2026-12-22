@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, catchError, combineLatest, finalize, map, Observable, of, switchMap, tap } from 'rxjs';
+import { BehaviorSubject, catchError, combineLatest, finalize, map, Observable, of, Subject, switchMap, tap, timeout, timer } from 'rxjs';
 import {
   HomeAssistantCatalogWidget,
   HomeDashboardVm,
@@ -28,11 +28,14 @@ const ERROR_VISIBLE_TIMEOUT_MS = 40000;
 export class HomeFacadeService {
   private readonly layoutSubject = new BehaviorSubject<SmartHomeLayout>(EMPTY_LAYOUT);
   private readonly catalogSubject = new BehaviorSubject<HomeAssistantCatalogWidget[]>([]);
+  private readonly catalogRefresh = new Subject<void>();
   private readonly scenariosSubject = new BehaviorSubject<SmartHomeScenario[]>([]);
   private readonly automationsSubject = new BehaviorSubject<SmartHomeAutomation[]>([]);
   private readonly eventsSubject = new BehaviorSubject<SmartHomeEvent[]>([]);
   private readonly uiStateSubject = new BehaviorSubject<HomeUiState>({
     loading: false,
+    catalogLoading: false,
+    catalogError: null,
     saving: false,
     error: null,
   });
@@ -59,6 +62,21 @@ export class HomeFacadeService {
     private api: HomeApiService,
     private realtime: HomeRealtimeService,
   ) {
+    // A command response and its WebSocket notification can arrive together.
+    this.catalogRefresh.pipe(
+      switchMap(() => timer(80).pipe(
+        switchMap(() => this.api.getCatalog()),
+        timeout(20000),
+        catchError(() => of(null)),
+      )),
+    ).subscribe((catalog) => {
+      this.catalogSubject.next(catalog ?? []);
+      this.patchState({
+        catalogLoading: false,
+        catalogError: catalog === null ? 'Не удалось получить данные из Home Assistant' : null,
+      });
+    });
+
     this.realtime.connect();
     this.realtime.messages$
       .subscribe((message) => {
@@ -68,19 +86,23 @@ export class HomeFacadeService {
       });
   }
 
+  refreshCatalog(): void {
+    this.patchState({catalogLoading: true, catalogError: null});
+    this.catalogRefresh.next();
+  }
+
   load(): Observable<SmartHomeLayout> {
     this.patchState({loading: true, error: null});
+    this.refreshCatalog();
 
     return combineLatest([
-      this.api.getLayout().pipe(catchError(() => of(EMPTY_LAYOUT))),
-      this.api.getCatalog().pipe(catchError(() => of([]))),
+      this.api.getLayout(),
       this.api.getScenarios().pipe(catchError(() => of([]))),
       this.api.getAutomations().pipe(catchError(() => of([]))),
       this.api.getEvents().pipe(catchError(() => of([]))),
     ]).pipe(
-      tap(([layout, catalog, scenarios, automations, events]) => {
+      tap(([layout, scenarios, automations, events]) => {
         this.layoutSubject.next(this.normalizeLayout(layout));
-        this.catalogSubject.next(catalog);
         this.scenariosSubject.next(scenarios);
         this.automationsSubject.next(automations);
         this.eventsSubject.next(events);

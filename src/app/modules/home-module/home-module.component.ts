@@ -8,7 +8,7 @@ import { HomeFacadeService } from './services/home-facade.service';
   styleUrl: './home-module.component.scss',
 })
 export class HomeModuleComponent implements OnInit {
-  constructor(private facade: HomeFacadeService) {
+  constructor(readonly facade: HomeFacadeService) {
   }
 
   ngOnInit(): void {

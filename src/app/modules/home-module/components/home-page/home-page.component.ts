@@ -49,13 +49,12 @@ export class HomePageComponent {
   }
 
   metric(widgets: WidgetVm[], type: 'temperature' | 'humidity' | 'air'): string {
-    const match = widgets.find((widget) => {
-      const name = `${widget.name} ${widget.entityId}`.toLowerCase();
-      return name.includes(type);
-    });
+    const deviceClass = type === 'air' ? 'aqi' : type;
+    const match = widgets.find(widget => widget.isOnline && widget.attributes['device_class'] === deviceClass)
+      ?? widgets.find(widget => widget.isOnline && `${widget.name} ${widget.entityId}`.toLowerCase().includes(type));
 
     if (!match) {
-      return type === 'air' ? 'Отличное' : '—';
+      return '—';
     }
 
     return `${match.state}${match.unit ? ' ' + match.unit : ''}`;

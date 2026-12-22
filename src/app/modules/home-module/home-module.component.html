@@ -1,1 +1,7 @@
+<ng-container *ngIf="facade.uiState$ | async as state">
+  <div class="catalog-error" role="alert" *ngIf="state.catalogError">
+    {{ state.catalogError }}
+    <button type="button" (click)="facade.refreshCatalog()">Повторить</button>
+  </div>
+</ng-container>
 <router-outlet></router-outlet>

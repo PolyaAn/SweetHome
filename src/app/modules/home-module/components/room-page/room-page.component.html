@@ -1,6 +1,6 @@
 <main class="page" *ngIf="vm$ | async as vm">
   <ng-container *ngIf="uiState$ | async as state">
-    <section class="page-skeleton" *ngIf="state.loading; else roomContent">
+    <section class="page-skeleton" *ngIf="state.loading || state.catalogLoading; else roomContent">
       <div class="metrics skeleton-metrics">
         <article></article>
         <article></article>

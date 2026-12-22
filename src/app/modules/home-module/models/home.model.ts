@@ -157,6 +157,8 @@ export interface HomeDashboardVm {
 
 export interface HomeUiState {
   loading: boolean;
+  catalogLoading: boolean;
+  catalogError: string | null;
   saving: boolean;
   error: string | null;
 }

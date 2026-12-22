@@ -12,7 +12,7 @@
       </section>
     </ng-container>
 
-    <section class="list skeleton-list" *ngIf="state.loading; else catalogContent">
+    <section class="list skeleton-list" *ngIf="state.loading || state.catalogLoading; else catalogContent">
       <div class="row" *ngFor="let item of [1, 2, 3]">
         <span class="icon skeleton"></span>
         <span class="copy">
@@ -40,7 +40,7 @@
   </ng-container>
 
   <ng-template #empty>
-    <section class="empty">
+    <section class="empty" *ngIf="!(uiState$ | async)?.catalogError">
       <mat-icon fontIcon="inventory_2"></mat-icon>
       <h2>Доступные элементы не найдены</h2>
       <p>Каталог пуст или все элементы уже добавлены в layout.</p>

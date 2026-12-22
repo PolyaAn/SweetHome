@@ -4,7 +4,7 @@
       <span>{{ count(vm.kind, vm.widgets.length) }}</span>
     </section>
 
-    <section class="list skeleton-list" *ngIf="state.loading; else widgetList">
+    <section class="list skeleton-list" *ngIf="state.loading || state.catalogLoading; else widgetList">
       <div class="row" *ngFor="let item of [1, 2, 3, 4]">
         <span class="icon skeleton"></span>
         <span class="copy">
