@@ -8,23 +8,10 @@
 </svg>
 
 <div class="catalog">
-  <header>
-    <h1>Моя кухня</h1>
-    <p>Продукты и рецепты</p>
-    <div class="actions">
-      <button class="primary" (click)="create('product')" [disabled]="state() !== 'ready'">
-        <svg aria-hidden="true"><use href="#food-plus"/></svg>Добавить продукт
-      </button>
-      <button (click)="create('recipe')" [disabled]="state() !== 'ready'">
-        <svg aria-hidden="true"><use href="#food-recipe"/></svg>Создать рецепт
-      </button>
-    </div>
-  </header>
-
   @switch (state()) {
     @case ('loading') { <p class="empty" role="status">Загружаем продукты и рецепты…</p> }
     @case ('unauthorized') {
-      <div class="empty"><p>Войдите, чтобы открыть свою кухню.</p><a routerLink="/login">Войти</a></div>
+      <div class="empty"><p>Войдите, чтобы открыть продукты и рецепты.</p><a routerLink="/login">Войти</a></div>
     }
     @case ('error') {
       <div class="empty" role="alert">
@@ -33,42 +20,63 @@
       </div>
     }
     @case ('ready') {
-      <div class="tools">
+      <header class="tools">
+        <label class="search">
+          <svg aria-hidden="true"><use href="#food-find"/></svg>
+          <input type="search" aria-label="Поиск по названию или составу" placeholder="Название или состав"
+                 [ngModel]="query()" (ngModelChange)="query.set($event)">
+        </label>
         <div class="filters" role="group" aria-label="Показать">
           @for (filter of filters(); track filter.id) {
             <button [attr.aria-pressed]="scope() === filter.id" (click)="scope.set(filter.id)">
+              @if (filter.id !== 'all') {
+                <svg aria-hidden="true"><use [attr.href]="'#food-' + filter.id"/></svg>
+              }
               {{ filter.label }} <span>{{ filter.count }}</span>
             </button>
           }
         </div>
-        <label class="search">
-          <svg aria-hidden="true"><use href="#food-find"/></svg>
-          <input type="search" aria-label="Поиск по названию или составу" placeholder="Поиск по названию или составу"
-                 [ngModel]="query()" (ngModelChange)="query.set($event)">
-        </label>
-      </div>
+        <div class="actions">
+          <button class="primary" aria-label="Добавить продукт" (click)="create('product')">
+            <svg aria-hidden="true"><use href="#food-plus"/></svg>
+            <span><span class="verb">Добавить </span>продукт</span>
+          </button>
+          <button aria-label="Создать рецепт" (click)="create('recipe')">
+            <svg aria-hidden="true"><use href="#food-plus"/></svg>
+            <span><span class="verb">Создать </span>рецепт</span>
+          </button>
+        </div>
+      </header>
 
       @if (visible().length) {
         <div class="grid">
           @for (item of visible(); track item.id) {
-            <button class="card" (click)="show(item)">
-              <span class="kind" [class.recipe]="item.kind === 'recipe'">
+            <button class="card" (click)="show(item)" [title]="item.name">
+              <span class="icon" [class.recipe]="item.kind === 'recipe'" role="img"
+                    [attr.aria-label]="item.kind === 'product' ? 'Продукт' : 'Рецепт'">
                 <svg aria-hidden="true"><use [attr.href]="'#food-' + item.kind"/></svg>
-                {{ item.kind === 'product' ? 'Продукт' : 'Рецепт' }}
-                <svg aria-hidden="true" class="arrow"><use href="#food-next"/></svg>
               </span>
-              <strong>{{ item.name }}</strong>
-              @if (item.kind === 'recipe') {
+              <span class="name">
+                <strong>{{ item.name }}</strong>
                 <span class="summary">
-                  @for (i of item.ingredients.slice(0, 4); track i.itemId) {
-                    {{ byId().get(i.itemId)?.name }}{{ $last ? '' : ', ' }}
+                  @if (item.kind === 'recipe') {
+                    @for (i of item.ingredients.slice(0, 4); track i.itemId) {
+                      {{ byId().get(i.itemId)?.name }}{{ $last ? '' : ', ' }}
+                    }
+                    @if (item.ingredients.length > 4) { … }
+                  } @else if (item.notes) {
+                    {{ item.notes }}
+                  } @else {
+                    @if (usedBy().get(item.id); as parents) {
+                      В рецепте «{{ parents[0].name }}»
+                      @if (parents.length > 1) { +{{ parents.length - 1 }} }
+                    } @else {
+                      Продукт
+                    }
                   }
-                  @if (item.ingredients.length > 4) { … }
                 </span>
-              } @else if (item.notes) {
-                <span class="summary">{{ item.notes }}</span>
-              }
-              <span class="usage">В рецептах · {{ usedBy().get(item.id)?.length || 0 }}</span>
+              </span>
+              <svg aria-hidden="true" class="arrow"><use href="#food-next"/></svg>
             </button>
           }
         </div>
@@ -83,8 +91,8 @@
             <p>Выберите ингредиенты, укажите количество и запишите способ приготовления.</p>
             <button (click)="create('recipe')">Создать первый рецепт</button>
           } @else {
-            <h2>С чего начнём?</h2>
-            <p>Добавьте томаты и базилик, соберите из них соус и используйте его в рецептах пасты и пиццы.</p>
+            <h2>Пока нет продуктов</h2>
+            <p>Добавляйте продукты и собирайте из них рецепты. Готовый рецепт тоже можно использовать как ингредиент.</p>
             <button (click)="create('product')">Добавить первый продукт</button>
           }
         </div>
@@ -219,7 +227,7 @@
       <footer>
         <button class="danger" [disabled]="usedBy().has(item.id)" (click)="confirmingDelete = true">Удалить</button>
         <button (click)="edit(item)">Изменить</button>
-        <button class="primary" (click)="create('recipe', item)">В новый рецепт</button>
+        <button class="primary" (click)="create('recipe', item)">Добавить в новый рецепт</button>
       </footer>
     }
   }
