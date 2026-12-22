@@ -39,7 +39,7 @@
         </section>
 
         <section class="device-list" *ngIf="vm.devices.length; else noDevices">
-          <article class="device-row" [class.cover-row]="isCover(device)" *ngFor="let device of vm.devices">
+          <article class="device-row" [class.cover-row]="isCover(device)" *ngFor="let device of vm.devices; trackBy: trackWidget">
             <div class="device-main">
               <mat-icon [fontIcon]="device.icon"></mat-icon>
               <div class="device-copy">
@@ -68,10 +68,15 @@
                   (click)="executeControl(device, control)">
                   {{ controlLabel(control) }}
                 </button>
+                <label *ngFor="let control of controlsByType(device, 'colorPicker')">
+                  Цвет
+                  <input type="color" [value]="colorValue(device)" [disabled]="state.saving"
+                         (change)="changeControl(device, control, $event)">
+                </label>
                 <label class="range" [class.cover-range]="isCover(device)" *ngFor="let control of sliderControls(device)">
                   <span>{{ controlLabel(control) }} {{ sliderValue(device, control) }}{{ control.unit || '' }}</span>
                   <input
-                    type="range"
+                    [type]="control.type === 'stepper' ? 'number' : 'range'"
                     [min]="control.min ?? 0"
                     [max]="control.max ?? 100"
                     [step]="control.step ?? 1"
@@ -97,7 +102,7 @@
         </section>
 
         <section class="sensor-list" *ngIf="vm.sensors.length; else noSensors">
-          <article class="sensor-row" *ngFor="let sensor of vm.sensors">
+          <article class="sensor-row" *ngFor="let sensor of vm.sensors; trackBy: trackWidget">
             <mat-icon [fontIcon]="sensor.icon"></mat-icon>
             <strong>{{ sensor.name }}</strong>
             <span>{{ value(sensor) }}</span>

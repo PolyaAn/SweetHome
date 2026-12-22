@@ -3,7 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { combineLatest, map, Observable, tap } from 'rxjs';
 import { HomeAssistantWidgetControl, HomeUiState, RoomVm, WidgetVm } from '../../models/home.model';
 import { countText, DEVICE_FORMS, SENSOR_FORMS } from '../../utils/home-declension';
-import { controlsByType, hasControls, isActiveWidgetState, sliderValue } from '../../utils/home-widget-controls';
+import { colorValue, controlsByType, hasControls, isActiveWidgetState, sliderValue, trackWidget } from '../../utils/home-widget-controls';
 import { HomeFacadeService } from '../../services/home-facade.service';
 import { SharedService } from '../../../../shared/services/shared.service';
 
@@ -55,9 +55,14 @@ export class AllWidgetsPageComponent {
   }
 
   changeControl(widget: WidgetVm, control: HomeAssistantWidgetControl, event: Event): void {
-    const value = Number((event.target as HTMLInputElement).value);
+    const raw = (event.target as HTMLInputElement).value;
+    const value = control.type === 'colorPicker' ? raw : Number(raw);
     this.facade.executeWidgetAction(widget, control.action, value).subscribe();
   }
+
+  readonly colorValue = colorValue;
+  readonly trackWidget = trackWidget;
+  readonly controlsByType = controlsByType;
 
   buttonControls(widget: WidgetVm): HomeAssistantWidgetControl[] {
     return controlsByType(widget, 'button');
@@ -68,7 +73,7 @@ export class AllWidgetsPageComponent {
   }
 
   sliderControls(widget: WidgetVm): HomeAssistantWidgetControl[] {
-    return controlsByType(widget, 'slider');
+    return [...controlsByType(widget, 'slider'), ...controlsByType(widget, 'stepper')];
   }
 
   hasControls(widget: WidgetVm): boolean {

@@ -1,9 +1,11 @@
 import { Component, OnInit } from '@angular/core';
 import { take } from 'rxjs';
 import { HomeFacadeService } from './services/home-facade.service';
+import { HomeRealtimeService } from './services/home-realtime.service';
 
 @Component({
   selector: 'app-home-module',
+  providers: [HomeFacadeService, HomeRealtimeService],
   templateUrl: './home-module.component.html',
   styleUrl: './home-module.component.scss',
 })

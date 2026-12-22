@@ -1,15 +1,15 @@
-import { Injectable, NgZone } from '@angular/core';
-import { Observable, Subject, timer } from 'rxjs';
+import { Injectable, NgZone, OnDestroy } from '@angular/core';
+import { Observable, Subject, Subscription, timer } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { HomeRealtimeMessage } from '../models/home.model';
 
 const RECONNECT_DELAY_MS = 5000;
 
 @Injectable()
-export class HomeRealtimeService {
+export class HomeRealtimeService implements OnDestroy {
   private readonly messagesSubject = new Subject<HomeRealtimeMessage>();
   private socket: WebSocket | null = null;
-  private reconnectStarted = false;
+  private retry?: Subscription;
 
   readonly messages$: Observable<HomeRealtimeMessage> = this.messagesSubject.asObservable();
 
@@ -33,22 +33,25 @@ export class HomeRealtimeService {
       this.zone.run(() => this.messagesSubject.next(message));
     };
 
-    this.socket.onclose = () => this.scheduleReconnect();
+    this.socket.onclose = () => this.zone.run(() => this.scheduleReconnect());
     this.socket.onerror = () => this.socket?.close();
   }
 
-  private scheduleReconnect(): void {
-    if (this.reconnectStarted) {
-      return;
+  ngOnDestroy(): void {
+    this.retry?.unsubscribe();
+    if (this.socket) {
+      this.socket.onclose = null;
+      this.socket.onmessage = null;
+      this.socket.close();
     }
+    this.messagesSubject.complete();
+  }
 
-    this.reconnectStarted = true;
+  private scheduleReconnect(): void {
     this.socket = null;
-
-    timer(RECONNECT_DELAY_MS).subscribe(() => {
-      this.reconnectStarted = false;
-      this.connect();
-    });
+    this.messagesSubject.next({type: 'HA_CONNECTION', occurredAt: new Date().toISOString(), payload: {connected: false}});
+    this.retry?.unsubscribe();
+    this.retry = timer(RECONNECT_DELAY_MS).subscribe(() => this.connect());
   }
 
   private parseMessage(data: unknown): HomeRealtimeMessage | null {

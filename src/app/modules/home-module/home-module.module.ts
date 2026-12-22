@@ -14,8 +14,6 @@ import { UnsupportedPageComponent } from './components/unsupported-page/unsuppor
 import { AllWidgetsPageComponent } from './components/all-widgets-page/all-widgets-page.component';
 import { SmartHomeFeaturePageComponent } from './components/smart-home-feature-page/smart-home-feature-page.component';
 import { HomeApiService } from './services/home-api.service';
-import { HomeFacadeService } from './services/home-facade.service';
-import { HomeRealtimeService } from './services/home-realtime.service';
 
 @NgModule({
   declarations: [
@@ -38,8 +36,6 @@ import { HomeRealtimeService } from './services/home-realtime.service';
   ],
   providers: [
     HomeApiService,
-    HomeFacadeService,
-    HomeRealtimeService,
   ],
 })
 export class HomeModuleModule {

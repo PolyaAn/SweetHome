@@ -158,6 +158,7 @@ export interface HomeDashboardVm {
 }
 
 export interface HomeUiState {
+  realtimeConnected?: boolean;
   loading: boolean;
   catalogLoading: boolean;
   catalogError: string | null;

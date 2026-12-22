@@ -17,7 +17,7 @@
 
     <ng-template #widgetList>
       <section class="list" *ngIf="vm.widgets.length; else empty">
-        <article class="row" *ngFor="let widget of vm.widgets">
+        <article class="row" *ngFor="let widget of vm.widgets; trackBy: trackWidget">
           <mat-icon [fontIcon]="widget.icon"></mat-icon>
           <div class="copy">
             <h2>{{ widget.name }}</h2>
@@ -45,10 +45,15 @@
                 (click)="executeControl(widget, control)">
                 {{ control.label }}
               </button>
+              <label *ngFor="let control of controlsByType(widget, 'colorPicker')">
+                Цвет
+                <input type="color" [value]="colorValue(widget)" [disabled]="state.saving"
+                       (change)="changeControl(widget, control, $event)">
+              </label>
               <label class="range" *ngFor="let control of sliderControls(widget)">
                 <span>{{ control.label }} {{ sliderValue(widget, control) }}{{ control.unit || '' }}</span>
                 <input
-                  type="range"
+                  [type]="control.type === 'stepper' ? 'number' : 'range'"
                   [min]="control.min ?? 0"
                   [max]="control.max ?? 100"
                   [step]="control.step ?? 1"

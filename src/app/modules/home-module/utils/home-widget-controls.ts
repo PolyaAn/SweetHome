@@ -17,6 +17,8 @@ export function hasControls(widget: WidgetVm): boolean {
 }
 
 export function sliderValue(widget: WidgetVm, control: HomeAssistantWidgetControl): number {
+  if (control.action === 'volume') return numberAttribute(widget, 'volume_level') ?? 0;
+  if (control.action === 'setTemperature') return numberAttribute(widget, 'temperature') ?? control.min ?? 0;
   if (control.action === 'position') {
     return numberAttribute(widget, 'current_position') ?? 0;
   }
@@ -29,6 +31,16 @@ export function sliderValue(widget: WidgetVm, control: HomeAssistantWidgetContro
 
 export function isActiveWidgetState(state: string): boolean {
   return state === 'on' || state === 'open' || state === 'opening' || state === 'playing';
+}
+
+export function colorValue(widget: WidgetVm): string {
+  const rgb = widget.attributes['rgb_color'];
+  return Array.isArray(rgb) && rgb.length === 3 && rgb.every(value => Number.isInteger(value) && value >= 0 && value <= 255)
+    ? '#' + rgb.map(value => value.toString(16).padStart(2, '0')).join('') : '#ffffff';
+}
+
+export function trackWidget(_: number, widget: WidgetVm): string {
+  return widget.id;
 }
 
 function numberAttribute(widget: WidgetVm, key: string): number | null {

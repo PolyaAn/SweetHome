@@ -23,16 +23,16 @@ export class SmartHomeFeaturePageComponent implements OnInit, OnDestroy {
   readonly scenarioForm = this.fb.nonNullable.group({
     name: ['', Validators.required],
     icon: ['play_circle'],
-    entityId: [''],
-    action: ['turn_on'],
+    entityId: ['', Validators.required],
+    action: ['turnOn', Validators.required],
     value: [''],
   });
   readonly automationForm = this.fb.nonNullable.group({
     name: ['', Validators.required],
-    entityId: [''],
-    action: ['turn_on'],
+    entityId: ['', Validators.required],
+    action: ['turnOn', Validators.required],
     value: [''],
-    triggerEntityId: [''],
+    triggerEntityId: ['', Validators.required],
     triggerType: ['state'],
   });
 
@@ -75,7 +75,7 @@ export class SmartHomeFeaturePageComponent implements OnInit, OnDestroy {
           this.events = [event, ...this.events.filter((item) => item.id !== event.id)].slice(0, 100);
         }
 
-        if (message.type === 'NEW_EVENT' || message.type === 'ROOM_UPDATED') {
+        if (this.feature === 'automations' && message.type === 'NEW_EVENT' && event?.payload?.['automationId']) {
           this.load();
         }
 
@@ -184,7 +184,7 @@ export class SmartHomeFeaturePageComponent implements OnInit, OnDestroy {
           this.automationForm.reset({
             name: '',
             entityId: '',
-            action: 'turn_on',
+            action: 'turnOn',
             value: '',
             triggerEntityId: '',
             triggerType: 'state',

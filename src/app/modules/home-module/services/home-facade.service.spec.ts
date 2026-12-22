@@ -9,7 +9,7 @@ import { SharedService } from '../../../shared/services/shared.service';
 import { AllWidgetsPageComponent } from '../components/all-widgets-page/all-widgets-page.component';
 import { CatalogAddPageComponent } from '../components/catalog-add-page/catalog-add-page.component';
 import { HomePageComponent } from '../components/home-page/home-page.component';
-import { HomeAssistantCatalogWidget, HomeUiState, SmartHomeLayout } from '../models/home.model';
+import { HomeAssistantCatalogWidget, HomeRealtimeMessage, HomeUiState, SmartHomeLayout, WidgetVm } from '../models/home.model';
 import { HomeApiService } from './home-api.service';
 import { HomeFacadeService } from './home-facade.service';
 import { HomeRealtimeService } from './home-realtime.service';
@@ -21,10 +21,11 @@ describe('HomeFacadeService', () => {
   let api: jasmine.SpyObj<HomeApiService>;
   let facade: HomeFacadeService;
   let state: HomeUiState;
+  let messages: Subject<HomeRealtimeMessage>;
 
   beforeEach(() => {
     api = jasmine.createSpyObj<HomeApiService>('HomeApiService', [
-      'getLayout', 'getCatalog', 'getScenarios', 'getAutomations', 'getEvents', 'saveLayout',
+      'getLayout', 'getCatalog', 'getScenarios', 'getAutomations', 'getEvents', 'saveLayout', 'executeAction',
     ]);
     api.getLayout.and.returnValue(of({
       rooms: [{id: 'room', name: 'Комната', icon: '', order: 0, hide: false}],
@@ -33,10 +34,71 @@ describe('HomeFacadeService', () => {
     api.getScenarios.and.returnValue(of([]));
     api.getAutomations.and.returnValue(of([]));
     api.getEvents.and.returnValue(of([]));
-    const realtime = jasmine.createSpyObj<HomeRealtimeService>('realtime', ['connect'], {messages$: NEVER});
+    messages = new Subject<HomeRealtimeMessage>();
+    const realtime = jasmine.createSpyObj<HomeRealtimeService>('realtime', ['connect'], {messages$: messages});
     facade = new HomeFacadeService(api, realtime);
     facade.uiState$.subscribe(value => state = value);
   });
+
+  const sensor: HomeAssistantCatalogWidget = {
+    id: 'sensor.test', type: 'sensor', name: 'Температура', state: '18', displayType: 'value',
+    icon: 'power', unit: null, source: 'homeAssistant', lastChanged: '', lastUpdated: '2026-01-01T00:00:00Z',
+    attributes: {}, capabilities: [], controls: [],
+  };
+
+  it('applies live changes and removals without reloading lists or treating acknowledgments as states', fakeAsync(() => {
+    let catalog: HomeAssistantCatalogWidget[] = [];
+    facade.catalog$.subscribe(items => catalog = items);
+    api.getCatalog.and.returnValue(of([sensor]));
+    api.executeAction.and.returnValue(of(undefined));
+    facade.load().subscribe();
+    messages.next({type: 'HA_CONNECTION', occurredAt: '', payload: {connected: true}});
+    tick(100);
+    const widget = {...sensor, state: '20', lastUpdated: '2026-01-01T00:01:00Z'};
+    messages.next({type: 'SENSOR_VALUE_CHANGED', occurredAt: '', payload: {entityId: sensor.id, widget}});
+    messages.next({type: 'SENSOR_VALUE_CHANGED', occurredAt: '', payload: {entityId: sensor.id, widget: sensor}});
+    facade.executeWidgetAction({entityId: 'switch.test'} as WidgetVm, 'turnOn').subscribe();
+    messages.next({type: 'COMMAND_ACCEPTED', occurredAt: '', payload: {id: 'evt', type: 'COMMAND_ACCEPTED'}});
+    tick(100);
+    expect(catalog[0].state).toBe('20');
+    messages.next({type: 'SENSOR_VALUE_CHANGED', occurredAt: '', payload: {entityId: sensor.id, widget: null}});
+    expect(catalog).toEqual([]);
+    expect(api.getCatalog).toHaveBeenCalledTimes(1);
+    expect(api.getLayout).toHaveBeenCalledTimes(1);
+    expect(api.getScenarios).toHaveBeenCalledTimes(1);
+    expect(api.getAutomations).toHaveBeenCalledTimes(1);
+    expect(api.getEvents).toHaveBeenCalledTimes(1);
+  }));
+
+  it('uses REST after a command when disconnected, without fetching the other lists', fakeAsync(() => {
+    api.getCatalog.and.returnValue(of([sensor]));
+    api.executeAction.and.returnValue(of(undefined));
+    messages.next({type: 'HA_CONNECTION', occurredAt: '', payload: {connected: false}});
+    expect(state.realtimeConnected).toBeFalse();
+    facade.executeWidgetAction({entityId: 'switch.test'} as WidgetVm, 'turnOn').subscribe();
+    tick(100);
+    expect(api.getCatalog).toHaveBeenCalledTimes(1);
+    expect(api.getLayout).not.toHaveBeenCalled();
+  }));
+
+  it('keeps changes received during snapshot fetch and refreshes the catalog on reconnect', fakeAsync(() => {
+    const pending = new Subject<HomeAssistantCatalogWidget[]>();
+    api.getCatalog.and.returnValues(pending, of([sensor]));
+    let catalog: HomeAssistantCatalogWidget[] = [];
+    facade.catalog$.subscribe(items => catalog = items);
+    facade.refreshCatalog();
+    tick(100);
+    messages.next({type: 'SENSOR_VALUE_CHANGED', occurredAt: '', payload: {
+      entityId: sensor.id, widget: {...sensor, state: '23', lastUpdated: '2026-01-01T00:02:00Z'},
+    }});
+    pending.next([sensor]);
+    pending.complete();
+    expect(catalog[0].state).toBe('23');
+    messages.next({type: 'HA_CONNECTION', occurredAt: '', payload: {connected: true}});
+    tick(100);
+    expect(api.getCatalog).toHaveBeenCalledTimes(2);
+    expect(api.getLayout).not.toHaveBeenCalled();
+  }));
 
   it('opens the live catalog for an empty profile and saves only the selected device', fakeAsync(() => {
     let layout: SmartHomeLayout = {rooms: [], widgets: []};

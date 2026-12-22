@@ -1,4 +1,8 @@
 <ng-container *ngIf="facade.uiState$ | async as state">
+  <div class="catalog-error" role="status" *ngIf="state.realtimeConnected === false && !state.catalogError">
+    Обновления в реальном времени недоступны. Данные могут устареть.
+    <button type="button" [disabled]="state.catalogLoading" (click)="facade.refreshCatalog()">Обновить</button>
+  </div>
   <div class="catalog-error" role="alert" *ngIf="state.catalogError">
     {{ state.catalogError }}
     <button type="button" (click)="facade.refreshCatalog()">Повторить</button>

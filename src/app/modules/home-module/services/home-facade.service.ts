@@ -3,6 +3,7 @@ import { BehaviorSubject, catchError, combineLatest, EMPTY, finalize, map, Obser
 import {
   HomeAssistantCatalogWidget,
   HomeDashboardVm,
+  HomeRealtimeMessage,
   HomeUiState,
   RoomVm,
   SmartHomeAutomation,
@@ -28,6 +29,7 @@ const ERROR_VISIBLE_TIMEOUT_MS = 40000;
 export class HomeFacadeService {
   private readonly layoutSubject = new BehaviorSubject<SmartHomeLayout>(EMPTY_LAYOUT);
   private readonly catalogSubject = new BehaviorSubject<HomeAssistantCatalogWidget[]>([]);
+  private readonly pendingChanges = new Map<string, HomeAssistantCatalogWidget | null>();
   private readonly catalogRefresh = new Subject<void>();
   private readonly scenariosSubject = new BehaviorSubject<SmartHomeScenario[]>([]);
   private readonly automationsSubject = new BehaviorSubject<SmartHomeAutomation[]>([]);
@@ -62,7 +64,7 @@ export class HomeFacadeService {
     private api: HomeApiService,
     private realtime: HomeRealtimeService,
   ) {
-    // A command response and its WebSocket notification can arrive together.
+    // Replay deltas that arrive while a REST snapshot is in flight.
     this.catalogRefresh.pipe(
       switchMap(() => timer(80).pipe(
         switchMap(() => this.api.getCatalog()),
@@ -70,23 +72,73 @@ export class HomeFacadeService {
         catchError(() => of(null)),
       )),
     ).subscribe((catalog) => {
-      this.catalogSubject.next(catalog ?? []);
+      if (catalog) {
+        const items = new Map(catalog.map(item => [item.id, item]));
+        for (const [id, widget] of this.pendingChanges) {
+          if (!widget) {
+            items.delete(id);
+          } else if (this.isCurrent(items.get(id), widget)) {
+            items.set(id, widget);
+          }
+        }
+        this.catalogSubject.next([...items.values()]);
+      }
+      this.pendingChanges.clear();
       this.patchState({
         catalogLoading: false,
         catalogError: catalog === null ? 'Не удалось получить данные из Home Assistant' : null,
       });
     });
 
+    this.realtime.messages$.subscribe(message => this.onMessage(message));
     this.realtime.connect();
-    this.realtime.messages$
-      .subscribe((message) => {
-        if (message.type === 'DEVICE_STATE_CHANGED' || message.type === 'ROOM_UPDATED' || message.type === 'NEW_EVENT') {
-          this.load().subscribe();
-        }
-      });
+  }
+
+  private onMessage(message: HomeRealtimeMessage): void {
+    if (message.type === 'HA_CONNECTION') {
+      const connected = (message.payload as {connected?: boolean})?.connected === true;
+      this.patchState({realtimeConnected: connected});
+      if (connected) this.refreshCatalog();
+      return;
+    }
+    if (message.type === 'DEVICE_STATE_CHANGED' || message.type === 'SENSOR_VALUE_CHANGED') {
+      const change = message.payload as {entityId?: string; widget?: HomeAssistantCatalogWidget | null};
+      if (!change?.entityId || change.widget === undefined) {
+        this.refreshCatalog(); // Older API sends journal entries without widget state.
+        return;
+      }
+      const {entityId, widget} = change;
+      const catalog = this.catalogSubject.value;
+      const index = catalog.findIndex(item => item.id === entityId);
+      if (widget && (widget.id !== entityId || !this.isCurrent(catalog[index], widget))) return;
+      if (this.uiStateSubject.value.catalogLoading) this.pendingChanges.set(entityId, widget);
+      const next = [...catalog];
+      if (widget) next[index < 0 ? next.length : index] = widget;
+      else if (index >= 0) next.splice(index, 1);
+      else return;
+      this.catalogSubject.next(next);
+      return;
+    }
+
+    const event = message.payload as SmartHomeEvent | null;
+    if (event?.id && event.type) {
+      this.eventsSubject.next([event, ...this.eventsSubject.value.filter(item => item.id !== event.id)].slice(0, 100));
+    }
+    if (message.type === 'ROOM_UPDATED') {
+      this.api.getLayout().pipe(catchError(() => EMPTY)).subscribe(layout => this.layoutSubject.next(this.normalizeLayout(layout)));
+    } else if (message.type === 'NEW_EVENT' && event?.payload?.['automationId']) {
+      this.api.getAutomations().pipe(catchError(() => EMPTY)).subscribe(items => this.automationsSubject.next(items));
+    } else if (!this.uiStateSubject.value.realtimeConnected && (message.type === 'COMMAND_ACCEPTED' || message.type === 'NEW_EVENT')) {
+      this.refreshCatalog();
+    }
+  }
+
+  private isCurrent(previous: HomeAssistantCatalogWidget | undefined, next: HomeAssistantCatalogWidget): boolean {
+    return !previous || !(Date.parse(previous.lastUpdated) > Date.parse(next.lastUpdated));
   }
 
   refreshCatalog(): void {
+    this.pendingChanges.clear();
     this.patchState({catalogLoading: true, catalogError: null});
     this.catalogRefresh.next();
   }
@@ -244,8 +296,9 @@ export class HomeFacadeService {
       action: selectedAction,
       value,
     }).pipe(
-      switchMap(() => this.load()),
-      map(() => void 0),
+      tap(() => {
+        if (!this.uiStateSubject.value.realtimeConnected) this.refreshCatalog();
+      }),
       catchError(() => {
         this.patchState({error: 'Не удалось выполнить действие устройства'});
         return of(void 0);
