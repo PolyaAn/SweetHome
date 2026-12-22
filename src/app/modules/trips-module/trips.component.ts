@@ -6,16 +6,14 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { ToastService } from '../../shared/services/toast.service';
-import { GUIDES } from './guides';
 import { TripsApiService } from './trips-api.service';
-import { City, GuideEntry, KINDS, Place, Trip, dayLink, groupPlan, mapLink, newTrip, normalize } from './trips.model';
+import { KINDS, Place, Trip, dates, mapLink, newPlace, newTrip, normalize } from './trips.model';
 
 function customId() {
   return 'custom-' + crypto.getRandomValues(new Uint32Array(4)).join('-');
 }
 
-type Tab = 'route' | 'stay' | 'plan';
-type Editor = 'city' | 'notes' | 'place' | 'delete';
+type Editor = 'trip' | 'place' | 'deleteTrip' | 'deletePlace';
 
 @Component({
   selector: 'app-trips',
@@ -34,121 +32,90 @@ export class TripsComponent {
   private readonly changes = inject(ChangeDetectorRef);
   private readonly host = inject(ElementRef<HTMLElement>);
   @ViewChild('panel', { static: true }) panel!: ElementRef<HTMLDialogElement>;
-  @ViewChild('tabs') tabs?: ElementRef<HTMLElement>;
 
   readonly id = this.route.snapshot.paramMap.get('city');
-  readonly compact = window.matchMedia('(max-width: 740px)').matches;
-  readonly guide = GUIDES.find(g => g.id === this.id);
-  readonly query = signal(this.route.snapshot.queryParamMap.get('q') ?? '');
-  readonly mine = signal(this.route.snapshot.queryParamMap.has('mine'));
-  readonly filters = computed(() => ({ q: this.query() || null, mine: this.mine() ? 1 : null }));
   readonly trips = signal<Trip[]>([]);
+  readonly trip = computed(() => this.trips().find(t => t.id === this.id));
   readonly status = signal<'loading' | 'ready' | 'error'>('loading');
   readonly busy = signal(false);
   readonly ready = computed(() => this.status() === 'ready' && !this.busy());
-  readonly cities = computed(() => {
-    const trips = this.trips();
-    const cities: City[] = this.mine() ? trips : [
-      ...trips.filter(t => !GUIDES.some(g => g.id === t.id)), ...GUIDES,
-    ];
-    const term = normalize(this.query());
-    return cities.map(city => ({
-      ...city, guide: GUIDES.find(g => g.id === city.id), trip: trips.find(t => t.id === city.id),
-    })).filter(city => normalize(city.name + ' ' + city.country).includes(term));
-  });
-  readonly trip = computed(() => this.trips().find(t => t.id === this.id)
-    ?? (this.guide && newTrip(this.guide)));
-  readonly tab = signal<Tab>(this.guide && !this.mine() ? 'route' : 'plan');
-  readonly days = [1, 2].map(day => ({
-    day, entries: this.guide?.entries.filter(e => e.day === day) ?? [],
-  }));
-  readonly stays = [
-    { title: 'Где остановиться', items: this.guide?.entries.filter(e => e.kind === 'area') ?? [] },
-    { title: 'Отели', items: this.guide?.entries.filter(e => e.kind === 'hotel') ?? [] },
-  ];
-  readonly plan = computed(() => {
-    const trip = this.trip();
-    return trip ? groupPlan(this.guide, trip) : [];
-  });
-  private readonly groups = computed(() => {
-    if (this.tab() === 'plan') return this.plan();
-    if (this.tab() === 'stay') return this.stays;
-    return this.days.map(({day, entries}) => ({ title: 'День ' + day, items: entries }));
-  });
-  readonly sections = computed(() => this.groups().map(group => ({
-    ...group, url: dayLink(this.trip()!, group.items),
-  })));
+  readonly showPlaces = signal(this.route.snapshot.queryParamMap.has('places'));
+  readonly query = signal('');
+  readonly category = signal<Place['kind'] | ''>('');
+  readonly favorites = signal(false);
   readonly kinds = KINDS;
   readonly typeOptions = Object.keys(KINDS) as Place['kind'][];
+  readonly stars = [1, 2, 3, 4, 5];
   readonly mapLink = mapLink;
+  readonly dates = dates;
+
+  readonly entries = computed(() => {
+    const trips = this.id ? this.trips().filter(t => t.id === this.id) : this.trips();
+    return trips.flatMap(trip => trip.places.map(place => ({ trip, place })));
+  });
+
+  readonly visiblePlaces = computed(() => {
+    const term = normalize(this.query());
+    const category = this.category();
+    const favorites = this.favorites();
+    return this.entries().filter(({ trip, place }) =>
+      (!category || category === place.kind) && (!favorites || place.wouldReturn) &&
+      normalize([trip.name, trip.country, place.name, place.address, place.note, KINDS[place.kind]].join(' ')).includes(term));
+  });
+
+  readonly visibleTrips = computed(() => {
+    const term = normalize(this.query());
+    const matches = new Set(this.visiblePlaces().map(entry => entry.trip.id));
+    return this.trips().filter(t => matches.has(t.id) ||
+      normalize([t.name, t.country, t.notes, dates(t)].join(' ')).includes(term));
+  });
 
   editor: Editor | null = null;
-  cityName = '';
-  country = '';
-  notes = '';
-  place!: Place;
+  draftTrip = newTrip();
+  place = newPlace('sight');
   readonly error = signal('');
   readonly conflict = signal(false);
   private original = '';
 
   constructor() {
-    // SweetHome scrolls its main container instead of the window.
     this.host.nativeElement.closest('main')?.scrollTo(0, 0);
     this.load();
   }
 
-  select(tab: Tab) {
-    this.tab.set(tab);
-    this.changes.detectChanges();
-    this.tabs?.nativeElement.scrollIntoView({ block: 'start' });
+  resetFilters() {
+    this.category.set('');
+    this.query.set('');
+    this.favorites.set(false);
   }
 
-  jump() {
-    this.host.nativeElement.querySelectorAll('.heading')[1]?.scrollIntoView({ block: 'start' });
+  private setTrips(trips: Trip[]) {
+    this.trips.set([...trips].sort((a, b) => (b.startDate || '').localeCompare(a.startDate || '')));
   }
 
   load() {
     this.status.set('loading');
     this.api.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: trips => {
-        this.trips.set(trips);
+        this.setTrips(trips);
         this.status.set('ready');
       },
       error: () => this.status.set('error'),
     });
   }
 
-  savedAll(items: GuideEntry[]) {
-    return items.every(item => this.trip()?.saved.includes(item.id));
-  }
-
-  saveEntries(items: GuideEntry[]) {
-    const trip = this.trip()!;
-    const saved = new Set(trip.saved);
-    const remove = items.length === 1 && saved.has(items[0].id);
-    for (const item of items) {
-      if (remove) saved.delete(item.id);
-      else saved.add(item.id);
-    }
-    this.save({ ...trip, saved: [...saved] }, remove ? 'Убрано из плана' : 'Добавлено в план');
-  }
-
-  open(editor: Editor, place?: Place) {
+  open(editor: Editor, trip?: Trip, place?: Place) {
     this.error.set('');
     this.conflict.set(false);
     this.editor = editor;
-    this.cityName = this.trip()?.name ?? this.query().trim().slice(0, 120);
-    this.country = this.trip()?.country ?? '';
-    this.notes = this.trip()?.notes ?? '';
-    this.place = place ? { ...place } : { id: '', name: '', kind: 'sight', day: 0, note: '' };
+    this.draftTrip = trip ? { ...trip } : newTrip();
+    this.place = place ? { ...place } : newPlace(this.category() || 'sight');
     this.original = this.draft();
-    // Render the fields first so the dialog focuses the first input or Cancel.
     this.changes.detectChanges();
     this.panel.nativeElement.showModal();
   }
 
   private draft() {
-    return JSON.stringify([this.cityName, this.country, this.notes, this.place]);
+    return JSON.stringify([this.draftTrip, this.place]);
   }
 
   private dirty() {
@@ -165,6 +132,10 @@ export class TripsComponent {
   }
 
   close() {
+    if (this.editor === 'deletePlace' && !this.conflict()) {
+      this.editor = 'place';
+      return;
+    }
     if (this.canDeactivate()) this.dismiss();
   }
 
@@ -175,48 +146,41 @@ export class TripsComponent {
 
   submit() {
     if (!this.ready() || this.conflict()) return;
-    const trip = this.trip();
-    if (this.editor === 'city') {
-      const name = this.cityName.trim();
-      const country = this.country.trim();
+    const trip = this.draftTrip;
+    if (this.editor === 'trip') {
+      const name = trip.name.trim();
       if (!name) return this.error.set('Введите название города.');
-      const duplicate = [...GUIDES, ...this.trips()].find(city =>
-        city.id !== this.id && normalize(city.name) === normalize(name) &&
-        (!country || !city.country || normalize(country) === normalize(city.country)));
-      if (duplicate) return this.error.set('Такой город уже есть. Откройте его в списке городов.');
-      const value = trip ?? newTrip({ name, country, id: customId() });
-      this.save({ ...value, name, country }, 'Город сохранён', !trip);
-    } else if (trip && this.editor === 'notes') {
-      this.save({ ...trip, notes: this.notes.trim() }, 'Заметки сохранены');
-    } else if (trip && this.editor === 'place') {
-      const place = { ...this.place, name: this.place.name.trim(), note: this.place.note.trim() };
+      const startDate = trip.startDate || null;
+      const endDate = trip.endDate || null;
+      if (endDate && !startDate) return this.error.set('Укажите дату начала поездки.');
+      if (startDate && endDate && startDate > endDate) {
+        return this.error.set('Дата возвращения раньше начала поездки.');
+      }
+      this.save({ ...trip, id: trip.id || customId(), name, country: trip.country.trim(),
+        startDate, endDate, notes: trip.notes.trim() }, 'Поездка сохранена', !trip.id);
+    } else if (this.editor === 'place') {
+      const place = { ...this.place, name: this.place.name.trim(), note: this.place.note.trim(),
+        address: this.place.address?.trim() || null, day: this.place.day || 0 };
       if (!place.name) return this.error.set('Введите название места.');
       if (!Number.isInteger(place.day) || place.day < 0 || place.day > 365) {
-        return this.error.set('Укажите день от 1 до 365 или 0 для места без даты.');
+        return this.error.set('День поездки должен быть от 1 до 365. Поле можно оставить пустым.');
       }
-      if (!place.id && trip.places.length >= 100) return this.error.set('В плане уже 100 своих мест.');
+      if (!place.id && trip.places.length >= 100) return this.error.set('В этой поездке уже 100 мест.');
       const places = place.id ? trip.places.map(p => p.id === place.id ? place : p)
         : [...trip.places, { ...place, id: customId() }];
       this.save({ ...trip, places }, 'Место сохранено');
-    } else if (trip && this.editor === 'delete') {
+    } else if (this.editor === 'deletePlace') {
+      this.save({ ...trip, places: trip.places.filter(p => p.id !== this.place.id) }, 'Место удалено');
+    } else if (this.editor === 'deleteTrip') {
       this.busy.set(true);
       this.api.remove(trip).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false)))
         .subscribe({
           next: () => {
             this.dismiss();
-            this.trips.update(all => all.filter(t => t.id !== trip.id));
-            if (!this.guide) this.router.navigate(['/trips'], { replaceUrl: true });
-            else this.tab.set('route');
+            this.router.navigate(['/trips'], { replaceUrl: true });
           },
           error: e => this.failed(e),
         });
-    }
-  }
-
-  removePlace() {
-    const trip = this.trip()!;
-    if (window.confirm('Удалить место из плана?')) {
-      this.save({ ...trip, places: trip.places.filter(p => p.id !== this.place.id) }, 'Место удалено');
     }
   }
 
@@ -227,7 +191,8 @@ export class TripsComponent {
     this.api.save(value).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false)))
       .subscribe({
         next: saved => {
-          this.trips.update(all => [saved, ...all.filter(t => t.id !== saved.id)]);
+          this.setTrips([saved, ...this.trips().filter(t => t.id !== saved.id)]);
+          if (this.editor === 'place' && !this.place.id) this.resetFilters();
           if (this.editor) this.dismiss();
           this.toast.success(message);
           if (created) this.router.navigate(['/trips', saved.id]);
@@ -238,7 +203,7 @@ export class TripsComponent {
 
   private failed(error: HttpErrorResponse) {
     const conflict = error.status === 409;
-    const message = conflict ? 'План изменился на другом устройстве. Откройте свежую версию и повторите действие.'
+    const message = conflict ? 'Запись изменилась на другом устройстве. Закройте окно и проверьте свежую версию.'
       : 'Не удалось сохранить изменения. Попробуйте ещё раз.';
     this.conflict.set(conflict);
     if (this.editor) this.error.set(message);
@@ -246,19 +211,4 @@ export class TripsComponent {
     if (conflict) this.load();
   }
 
-  async copy(trip: Trip) {
-    const lines = [trip.name, trip.notes];
-    for (const section of this.plan()) {
-      lines.push('', section.title);
-      for (const item of section.items) {
-        lines.push([item.time, item.name, item.note].filter(Boolean).join(' · '), mapLink(trip, item));
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(lines.join('\n'));
-      this.toast.success('План скопирован');
-    } catch {
-      this.toast.error('Нет доступа к буферу обмена.');
-    }
-  }
 }

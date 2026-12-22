@@ -42,7 +42,7 @@ button, input, textarea, select {
   font: inherit;
   border: 1px solid var(--line);
 }
-button, .link, .badge { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+button, .link { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 button { cursor: pointer; font-size: 14px; font-weight: 700; }
 button:hover:not(:disabled) { border-color: var(--peach); }
 button:disabled { cursor: default; opacity: .58; }
@@ -54,7 +54,7 @@ button:disabled { cursor: default; opacity: .58; }
 input, textarea, select { background: #0e1e29; border-color: #607989; width: 100%; }
 ::placeholder { color: #a7bbc6; }
 textarea { resize: vertical; }
-.travel { max-width: 1216px; margin: auto; padding: clamp(24px, 3.2vw, 48px) clamp(16px, 4vw, 48px) 60px; }
+.travel { max-width: 1120px; margin: auto; padding: clamp(24px, 3.2vw, 48px) clamp(16px, 4vw, 48px) 60px; }
 header, .tools, .row, nav, .actions, footer, .notice { display: flex; align-items: center; gap: 12px; }
 header, .tools, .row, .notice { justify-content: space-between; }
 header, .tools, .actions, .notice { flex-wrap: wrap; }
@@ -83,67 +83,65 @@ nav span { font-size: 12px; padding: 1px 7px; border-radius: 20px; background: #
 .search { position: relative; width: min(42%, 340px); }
 .search input { padding-left: 46px; }
 .search svg { color: var(--soft); position: absolute; left: 15px; top: 12px; }
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
-.card, aside {
-  position: relative;
+.welcome {
+  margin: clamp(8px, 6vh, 75px) auto;
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  overflow: hidden;
+  background: var(--paper);
+}
+.welcome img { width: 100%; height: 100%; object-fit: cover; grid-column: 2; grid-row: 1; }
+.welcome div { padding: clamp(24px, 4vw, 56px); grid-column: 1; grid-row: 1; }
+.welcome h2 { font-size: clamp(36px, 4.3vw, 54px); }
+.welcome p { margin: 18px 0 26px; font-size: 16px; }
+header h2, .welcome h2 { margin: 6px 0; }
+header > div:first-child { flex: 1 1 300px; }
+header small, .welcome small { letter-spacing: .14em; text-transform: uppercase; font-size: 11px; }
+.actions { gap: 10px; }
+.grid, .places { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px; }
+.card, article {
+  display: flex;
+  flex-direction: column;
   color: inherit;
   background: var(--paper);
-  border-radius: 20px;
-  overflow: hidden;
+  border-radius: 18px;
+  padding: 18px 22px;
   border: 1px solid var(--line);
 }
+.card { background: linear-gradient(135deg, #213844, #13232e); }
+.card .row svg, .count svg { color: var(--peach); }
 .card:hover { border-color: var(--peach); }
-img { width: 100%; aspect-ratio: 2; display: block; object-fit: cover; }
-.caption { padding: 17px 22px 22px; }
-.caption small { text-transform: uppercase; letter-spacing: .14em; font-size: 11px; }
-.caption svg { color: var(--peach); }
-.caption h3 { margin: 2px 0 7px; font-size: clamp(26px, 2.45vw, 32px); }
-.card p { font-size: 14px; }
-.badge {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  padding: 5px 10px;
-  border-radius: 30px;
-  font-size: 12px;
-  background: #0f202af0;
-}
-.badge svg { width: 15px; height: 15px; }
-.badge svg, .bookmark[aria-pressed=true] svg { color: var(--peach); fill: currentColor; }
-.notice { padding: 14px; margin-bottom: 20px; border: 1px solid currentColor; border-radius: 14px; }
-.empty { grid-column: 1/-1; padding: 46px 8px; text-align: center; }
-.empty p { margin: 12px 0 18px; }
-
-.detail { display: grid; grid-template-columns: 34% 1fr; gap: 5%; align-items: start; }
-aside { position: sticky; top: 22px; }
-aside h2 { font-size: clamp(30px, 3.4vw, 44px); margin: 4px 0 14px; }
-summary { cursor: pointer; font-size: 14px; padding: 10px 0; }
-section nav { position: sticky; top: 0; z-index: 1; background: #0f1f2b; margin-bottom: 20px; }
-.heading { margin: 24px 0 14px; scroll-margin-top: 60px; }
-.jump { padding-inline: 0; border: 0; background: transparent; color: var(--peach); }
-.jump + .heading { margin-top: 4px; }
-.day-link { margin: -10px 0 6px; }
-.actions { gap: 10px; }
-article {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 10px;
-  background: var(--paper);
-  padding: 18px 18px 6px 22px;
-  margin-bottom: 12px;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-}
-article button { padding: 10px; flex: none; }
-article .actions { gap: 18px; }
+.card h3 { margin: 8px 0; }
+.preview { margin: 12px 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.count { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 20px; font-size: 14px; }
+.notes { margin-top: 22px; background: var(--paper); padding: 18px 24px; border-left: 3px solid var(--peach); }
 article p, .notes { white-space: pre-wrap; }
-.notes { padding: 15px 20px; border-left: 2px solid var(--peach); margin-top: 20px; background: var(--paper); }
-section > .danger { margin-top: 22px; }
+article p { margin-bottom: 12px; }
+article .row button { padding: 10px; }
+article .link { align-self: flex-start; }
+.map { margin-top: auto; }
+.filters { margin-bottom: 16px; }
+.filters select { width: auto; }
+.filters button[aria-pressed=true] { border-color: var(--peach); color: var(--peach); }
+.verdict { color: #a9dec4; font-size: 14px; display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0; }
+.verdict b { color: #ffd08c; }
+.no { color: #ffb09c; }
+.travel > .danger { margin-top: 28px; }
+.notice { padding: 14px; margin-bottom: 20px; border: 1px solid currentColor; border-radius: 14px; }
+.empty { grid-column: 1/-1; padding: 44px 12px; text-align: center; border: 1px dashed var(--line); border-radius: 18px; margin-top: 20px; }
+.empty h3 { margin-bottom: 12px; }
+.empty p { margin-bottom: 12px; }
+.dates, .place-meta { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+.place-meta { grid-template-columns: auto 1fr; }
+.rating { display: flex; margin-top: 5px; }
+.rating button { font-size: 26px; width: 44px; padding: 0; background: transparent; color: #8096a5; border-color: transparent; }
+.rating button.filled { color: #ffd08c; }
 dialog {
   color: inherit;
   background: var(--paper);
-  width: min(470px, 94vw);
+  width: min(510px, 94vw);
   border-radius: 20px;
   border: 1px solid var(--line);
   padding: clamp(18px, 4vw, 30px);
@@ -154,31 +152,24 @@ form, fieldset, form label { display: grid; gap: 16px; }
 form label { gap: 5px; }
 footer { justify-content: flex-end; }
 
-@media (max-width: 960px) {
-  .grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
-  .detail { gap: 20px; }
-  .caption { padding: 16px; }
-}
 @media (max-width: 740px) {
-  .detail { display: block; }
-  aside { position: static; margin-bottom: 12px; }
-  aside img { max-height: 165px; }
-  aside h2 { margin-bottom: 8px; }
-  aside .caption { padding-bottom: 10px; }
+  .welcome { grid-template-columns: 1fr; margin-top: 0; }
+  .welcome img { grid-column: 1; height: auto; }
+  .welcome div { grid-row: 2; }
   .search { width: 100%; }
-  .tools { margin: 14px 0 18px; }
+  .tools { margin: 18px 0; }
   nav { width: 100%; }
-  nav button { flex: 1; padding-inline: 2px; gap: 4px; }
-  .heading { margin-top: 20px; }
-  .heading h3 { font-size: 26px; }
-  article { padding: 14px 12px 4px 16px; }
+  nav button { flex: 1; padding-inline: 3px; }
+  .actions button { padding-inline: 10px; }
+  .filters select { flex: 1; }
 }
-@media (max-width: 570px) {
-  .grid { grid-template-columns: 1fr; }
-  .card h3 { font-size: 29px; }
-  header h2 { font-size: clamp(30px, 8vw, 38px); }
-  header button { font-size: 13px; padding: 8px 10px; gap: 4px; }
-  header { gap: 10px; }
-  section nav button { font-size: 13px; }
-  .heading button { padding-inline: 8px; font-size: 13px; }
+@media (max-width: 480px) {
+  form, fieldset { gap: 10px; }
+  form label { gap: 2px; }
+  dialog { padding: 16px; }
+  .place-meta, .dates { grid-template-columns: 1fr; }
+  .filters select { flex-basis: 100%; }
+  .actions button { flex-grow: 1; }
+  .welcome .primary { width: 100%; }
+  input[type=date] { min-width: 0; appearance: none; }
 }

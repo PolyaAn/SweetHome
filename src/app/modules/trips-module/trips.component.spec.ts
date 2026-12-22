@@ -2,10 +2,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ToastService } from '../../shared/services/toast.service';
-import { GUIDES } from './guides';
 import { TripsApiService } from './trips-api.service';
 import { TripsComponent } from './trips.component';
-import { dayLink, newTrip, Trip } from './trips.model';
+import { newPlace, newTrip, Trip } from './trips.model';
 
 describe('Trips', () => {
   let api: jasmine.SpyObj<TripsApiService>;
@@ -35,101 +34,98 @@ describe('Trips', () => {
     fixture.detectChanges();
   }
 
-  it('offers two mapped days, lodging and sources in every guide', () => {
-    expect(new Set(GUIDES.map(g => g.id)).size).toBe(GUIDES.length);
-    for (const guide of GUIDES) {
-      expect(guide.source).toMatch(/^https:\/\//);
-      expect(new Set(guide.entries.map(e => e.id)).size).toBe(guide.entries.length);
-      expect(guide.entries.filter(e => e.kind === 'area').length).toBeGreaterThanOrEqual(2);
-      const hotels = guide.entries.filter(e => e.kind === 'hotel');
-      expect(hotels.length).toBeGreaterThanOrEqual(3);
-      for (const hotel of hotels) expect(hotel.url).toMatch(/^https:\/\//);
-      for (const day of [1, 2]) {
-        const stops = guide.entries.filter(e => e.day === day);
-        expect(stops.some(e => e.kind === 'food')).toBeTrue();
-        expect(stops.filter(e => e.kind === 'sight').length).toBeGreaterThanOrEqual(3);
-        const link = new URL(dayLink(guide, stops)!);
-        expect(link.searchParams.get('origin')).toContain(stops[0].name);
-        expect(link.searchParams.get('waypoints')!.split('|').length).toBe(stops.length - 2);
-      }
-    }
-  });
+  const first: Trip = { ...newTrip(), name: 'Псков', id: 'one', startDate: '2024-02-01', version: 12 };
+  const last: Trip = { ...first, id: 'two', startDate: '2025-03-01', notes: 'Гуляли по набережной' };
+  const hotel = { ...newPlace('hotel'), id: 'inn', name: 'У реки', note: 'Тихий двор', rating: 5, wouldReturn: true };
 
-  it('filters both collections and blocks a duplicate city', () => {
-    start(undefined, [newTrip(GUIDES[0])]);
-    component.query.set('  роССия ');
-    expect(component.cities().length).toBe(2);
-    component.mine.set(true);
-    expect(component.cities().length).toBe(1);
-    component.open('city');
-    component.cityName = ' Казань ';
-    component.submit();
-    expect(api.save).not.toHaveBeenCalled();
-    expect(component.error()).toContain('уже есть');
-  });
-
-  it('creates a personal city and opens it after saving', () => {
+  it('starts with an empty private journal and no suggested cities', () => {
     start();
-    component.open('city');
-    component.cityName = ' Выборг ';
+    expect(component.visibleTrips()).toEqual([]);
+    expect(fixture.nativeElement.querySelectorAll('.card').length).toBe(0);
+    expect(fixture.nativeElement.textContent).toContain('Добавить поездку');
+  });
+
+  it('keeps multiple visits to the same city separate, latest first', () => {
+    start(undefined, [first, last]);
+    expect(component.visibleTrips()).toEqual([last, first]);
+    component.open('trip');
+    component.draftTrip.name = ' Псков ';
+    component.draftTrip.startDate = '2026-03-03';
     component.submit();
     const trip = api.save.calls.first().args[0];
-    expect(trip.name).toBe('Выборг');
+    expect(trip.id).not.toBe(first.id);
     expect(trip.version).toBe(0);
+    expect(trip.places).toEqual([]);
+    expect(trip.name).toBe('Псков');
     expect(navigate).toHaveBeenCalledWith(['/trips', trip.id]);
   });
 
-  it('adds a full day without duplicates, orders saved days and removes a single stop', () => {
-    start('kazan');
-    const [first, second] = component.days;
-    component.saveEntries(second.entries);
-    component.saveEntries([first.entries[0]]);
-    component.saveEntries(first.entries);
+  it('rejects reversed dates and accepts a day trip', () => {
+    start();
+    component.open('trip');
+    Object.assign(component.draftTrip, { name: 'Рига', endDate: '2025-01-02' });
+    component.submit();
+    component.draftTrip.startDate = '2025-01-03';
+    component.submit();
+    expect(api.save).not.toHaveBeenCalled();
+    component.draftTrip.startDate = '2025-01-02';
+    component.submit();
+    expect(api.save).toHaveBeenCalledTimes(1);
+  });
+
+  it('finds personal notes and filters places across different visits', () => {
+    start(undefined, [{ ...first, places: [hotel] }, { ...last, places: [
+      { ...hotel, rating: 2, wouldReturn: false, note: 'Шумно' },
+      { ...hotel, id: 'cafe', kind: 'food', name: 'Кафе' },
+    ] }]);
+    component.query.set('НАБЕРЕЖНОЙ');
+    expect(component.visibleTrips().map(t => t.id)).toEqual(['two']);
+    component.query.set('у реки');
+    component.category.set('hotel');
+    component.favorites.set(true);
+    expect(component.visiblePlaces().map(e => e.trip.id)).toEqual(['one']);
+    component.resetFilters();
+    expect(component.visiblePlaces().length).toBe(3);
+  });
+
+  it('saves and edits a review, and deletes only the selected place after confirmation', () => {
+    start('one', [first, last]);
+    component.open('place', component.trip());
+    Object.assign(component.place, { ...hotel, id: '', address: 'Набережная, 5' });
+    component.submit();
+    const saved = component.trip()!.places[0];
+    expect(saved.rating).toBe(5);
+    expect(saved.wouldReturn).toBeTrue();
+    component.open('place', component.trip(), saved);
+    component.place.wouldReturn = false;
+    component.submit();
+    expect(component.trip()!.places[0].wouldReturn).toBeFalse();
     expect(api.save.calls.mostRecent().args[0].version).toBe(42);
-    expect(component.plan().map(g => g.title)).toEqual(['День 1', 'День 2']);
-    expect(component.trip()!.saved.length).toBe(first.entries.length + second.entries.length);
-    component.saveEntries([first.entries[0]]);
-    expect(component.plan()[0].items).toEqual(first.entries.slice(1));
+    component.open('deletePlace', component.trip(), saved);
+    component.submit();
+    expect(component.trip()!.places).toEqual([]);
+    expect(component.trips()).toContain(last);
   });
 
-  it('edits a personal place, preserves notes and passes the current version on deletion', () => {
-    start('kazan');
-    component.open('notes');
-    component.notes = 'Билеты куплены';
-    component.submit();
-    component.open('place');
-    component.place.name = 'Кафе';
-    component.place.day = 3;
-    component.submit();
-    component.open('place', component.trip()!.places[0]);
-    component.place.kind = 'food';
-    component.submit();
-    expect(component.trip()!.places.length).toBe(1);
-    expect(component.plan()[0].items[0].kind).toBe('food');
-    expect(component.trip()!.notes).toBe('Билеты куплены');
-    component.open('delete');
-    component.submit();
-    expect(api.remove).toHaveBeenCalledWith(jasmine.objectContaining({ version: 42 }));
-    expect(component.trip()!.version).toBe(0);
-  });
-
-  it('keeps unsaved notes on failure and blocks stale overwrites after a conflict', () => {
-    start('kazan');
-    component.open('notes');
-    component.notes = 'Мой черновик';
-    api.save.and.returnValue(throwError(() => ({ status: 500 })));
-    component.submit();
-    expect(component.notes).toBe('Мой черновик');
-    expect(component.ready()).toBeTrue();
-    expect(component.editor).toBe('notes');
-    api.list.and.returnValue(of([{ ...newTrip(GUIDES[0]), notes: 'Свежие данные', version: 3 }]));
+  it('preserves personal notes after a conflict without overwriting a newer trip', () => {
+    start('one', [first]);
+    component.open('trip', first);
+    component.draftTrip.notes = 'Черновик';
+    api.list.and.returnValue(of([{ ...first, version: 13, notes: 'Свежие данные' }]));
     api.save.and.returnValue(throwError(() => ({ status: 409 })));
     component.submit();
     component.submit();
-    expect(api.save).toHaveBeenCalledTimes(2);
+    expect(api.save).toHaveBeenCalledTimes(1);
     expect(component.trip()!.notes).toBe('Свежие данные');
+    expect(component.draftTrip.notes).toBe('Черновик');
     expect(component.conflict()).toBeTrue();
-    spyOn(window, 'confirm').and.returnValue(false);
-    expect(component.canDeactivate()).toBeFalse();
+  });
+
+  it('deletes only the selected trip with its current version', () => {
+    start('two', [first, last]);
+    component.open('deleteTrip', last);
+    component.submit();
+    expect(api.remove).toHaveBeenCalledOnceWith(last);
+    expect(navigate).toHaveBeenCalledWith(['/trips'], { replaceUrl: true });
   });
 });
