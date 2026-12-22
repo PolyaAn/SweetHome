@@ -1,6 +1,7 @@
 @import './finance-shared';
 
 .finance {
+  grid-template-columns: minmax(0, 1fr);
   padding: 16px;
   max-width: 760px;
   margin: 0 auto;
@@ -133,6 +134,7 @@
 }
 
 .finance-categories {
+  grid-template-columns: minmax(0, 1fr);
   @extend %finance-surface;
   padding: 6px;
   display: grid;
@@ -215,6 +217,7 @@
 }
 
 .finance-receipts {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 8px;
   scroll-margin-top: 12px;
@@ -280,6 +283,7 @@
 }
 
 .finance-receipt__body {
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   display: grid;
   gap: 2px;
@@ -290,6 +294,25 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.finance-receipt__note {
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.finance-receipt__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  font-size: 13px;
+  color: $color-text-accent;
+  overflow-wrap: anywhere;
 }
 
 .finance-receipt__meta {

@@ -42,6 +42,15 @@
     <input #fileInput type="file" accept="image/*" hidden (change)="onFileSelected($event)" />
   </div>
 
+  <button type="button" class="finance-ghost" (click)="showStatistics = !showStatistics"
+          [attr.aria-expanded]="showStatistics">
+    <mat-icon fontIcon="bar_chart" aria-hidden="true"></mat-icon>
+    Статистика по месяцам и тегам
+    <mat-icon [fontIcon]="showStatistics ? 'expand_less' : 'expand_more'" aria-hidden="true"></mat-icon>
+  </button>
+  <app-finance-statistics *ngIf="showStatistics && shownSummary" [summary]="shownSummary"
+                          [categories]="dictionaries.categories"></app-finance-statistics>
+
   <section class="finance-state" *ngIf="!loading && error">
     <p>{{ error }}</p>
     <button type="button" class="finance-primary" (click)="load()">Повторить</button>
@@ -83,7 +92,7 @@
     </div>
 
     <article class="finance-receipt" *ngFor="let receipt of receipts; trackBy: trackById"
-             tabindex="0" role="button" [attr.aria-label]="receiptTitle(receipt) + ', ' + shortDate(receipt.purchasedOn) + '. Открыть'"
+             tabindex="0" role="button"
              [class.finance-receipt--muted]="receipt.status !== 'READY'"
              (click)="openReceipt(receipt)" (keydown.enter)="onReceiptKey($event, receipt)" (keydown.space)="onReceiptKey($event, receipt)">
       <span class="finance-receipt__icon" [style.background]="receipt.status === 'READY' ? categoryInfo(receipt.topCategories[0] || receipt.category).color : null">
@@ -93,8 +102,13 @@
       </span>
       <span class="finance-receipt__body">
         <span class="finance-receipt__title">{{ receiptTitle(receipt) }}</span>
+        <span class="finance-receipt__note" *ngIf="receipt.note">{{ receipt.note }}</span>
+        <span class="finance-receipt__tags" *ngIf="receipt.tags?.length">
+          <span *ngFor="let tag of receipt.tags">#{{ tag }}</span>
+        </span>
         <span class="finance-receipt__meta">
           {{ shortDate(receipt.purchasedOn) }}
+          <ng-container *ngIf="receipt.purchasedTime"> · {{ receipt.purchasedTime }}</ng-container>
           <ng-container *ngIf="receipt.status === 'READY' && receipt.topCategories.length > 1">
             · <ng-container *ngFor="let code of receipt.topCategories; let last = last">{{ categoryInfo(code).name }}{{ last ? '' : ', ' }}</ng-container>
           </ng-container>

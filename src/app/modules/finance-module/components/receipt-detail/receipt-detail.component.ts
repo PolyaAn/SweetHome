@@ -16,7 +16,7 @@ import {
 } from '../../models/finance.model';
 import { FinanceApiService } from '../../services/finance-api.service';
 import { FinancePendingChanges } from '../../guards/finance-form-deactivate.guard';
-import { formatMoney, isValidPurchaseDate, maxPurchaseDate, monthPrepositional, moneyInput, parseMoney } from '../../utils/finance-format';
+import { formatMoney, isValidPurchaseDate, maxPurchaseDate, monthPrepositional, moneyInput, parseMoney, parseTags } from '../../utils/finance-format';
 
 interface ItemDraft {
   /** Локальный ключ для trackBy (у новых позиций id ещё нет). */
@@ -33,6 +33,8 @@ interface ItemDraft {
 
 interface ReceiptDraft {
   purchasedOn: string;
+  purchasedTime: string;
+  tagsText: string;
   currency: string;
   store: string;
   totalText: string;
@@ -432,6 +434,8 @@ export class FinanceReceiptDetailComponent extends BaseComponent implements OnIn
   private toDraft(receipt: FinanceReceipt): ReceiptDraft {
     return {
       purchasedOn: receipt.purchasedOn,
+      purchasedTime: receipt.purchasedTime ?? '',
+      tagsText: (receipt.tags ?? []).join(', '),
       currency: receipt.currency,
       store: receipt.store ?? '',
       totalText: receipt.status === 'READY' || receipt.total > 0 ? moneyInput(receipt.total) : '',
@@ -499,6 +503,8 @@ export class FinanceReceiptDetailComponent extends BaseComponent implements OnIn
 
     return {
       purchasedOn: draft.purchasedOn,
+      purchasedTime: draft.purchasedTime || null,
+      tags: parseTags(draft.tagsText),
       store: draft.store.trim() || null,
       total: total!,
       currency: draft.currency,

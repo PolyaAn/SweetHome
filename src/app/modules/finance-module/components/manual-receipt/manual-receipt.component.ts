@@ -13,7 +13,7 @@ import {
 } from '../../models/finance.model';
 import { FinanceApiService } from '../../services/finance-api.service';
 import { FinancePendingChanges } from '../../guards/finance-form-deactivate.guard';
-import { currentMonth, isValidMonth, isValidPurchaseDate, localIsoDate, maxPurchaseDate, monthPrepositional, parseMoney } from '../../utils/finance-format';
+import { currentMonth, isValidMonth, isValidPurchaseDate, localIsoDate, maxPurchaseDate, monthPrepositional, parseMoney, parseTags } from '../../utils/finance-format';
 
 @Component({
   selector: 'app-finance-manual-receipt',
@@ -38,6 +38,8 @@ export class FinanceManualReceiptComponent extends BaseComponent implements OnIn
   totalText: string = '';
   category: FinanceCategoryCode | null = null;
   purchasedOn: string = localIsoDate();
+  purchasedTime: string = '';
+  tagsText: string = '';
   store: string = '';
   note: string = '';
   errors: Record<string, string> = {};
@@ -69,7 +71,7 @@ export class FinanceManualReceiptComponent extends BaseComponent implements OnIn
 
   canDeactivate(): boolean {
     const dirty: boolean = !!(this.totalText.trim() || this.category || this.store.trim() || this.note.trim()
-      || this.purchasedOn !== this.initialDate);
+      || this.purchasedOn !== this.initialDate || this.purchasedTime || this.tagsText.trim());
     return this.saved || !dirty || window.confirm('Выйти без сохранения?');
   }
 
@@ -107,6 +109,8 @@ export class FinanceManualReceiptComponent extends BaseComponent implements OnIn
       total: total!,
       category: this.category!,
       purchasedOn: this.purchasedOn,
+      purchasedTime: this.purchasedTime || null,
+      tags: parseTags(this.tagsText),
       store: this.store.trim() || null,
       note: this.note.trim() || null,
     })

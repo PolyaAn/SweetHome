@@ -61,6 +61,7 @@ export class FinanceModuleComponent extends BaseComponent implements OnInit, OnD
   override loading: boolean = true;
   error: string = '';
   uploading: boolean = false;
+  showStatistics = false;
 
   readonly formatMoney = formatMoney;
   readonly shortDate = shortDate;

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { FinanceManualReceiptComponent } from './components/manual-receipt/manual-receipt.component';
 import { FinanceReceiptDetailComponent } from './components/receipt-detail/receipt-detail.component';
+import { FinanceStatisticsComponent } from './components/statistics/statistics.component';
 import { FinanceFormDeactivateGuard } from './guards/finance-form-deactivate.guard';
 import { FinanceModuleRoutingModule } from './finance-module-routing.module';
 import { FinanceModuleComponent } from './finance-module.component';
@@ -15,6 +16,7 @@ import { FinanceUploadService } from './services/finance-upload.service';
     FinanceModuleComponent,
     FinanceReceiptDetailComponent,
     FinanceManualReceiptComponent,
+    FinanceStatisticsComponent,
   ],
   imports: [
     CommonModule,

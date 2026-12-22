@@ -48,24 +48,26 @@
             <small class="receipt-error" *ngIf="errors['total']">{{ errors['total'] }}</small>
           </label>
           <label class="receipt-field">
-            <span>Дата</span>
-            <input type="date" name="purchasedOn" [(ngModel)]="draft.purchasedOn" [max]="maxDate" min="2000-01-01"
-                   [attr.aria-invalid]="!!errors['purchasedOn']" />
-            <small class="receipt-error" *ngIf="errors['purchasedOn']">{{ errors['purchasedOn'] }}</small>
-          </label>
-        </div>
-
-        <div class="receipt-grid">
-          <label class="receipt-field">
             <span>Валюта</span>
             <select name="currency" [(ngModel)]="draft.currency">
               <option *ngFor="let c of currencies; trackBy: trackByCode" [ngValue]="c.code">{{ c.name }}</option>
             </select>
           </label>
-          <div class="receipt-field receipt-field--hint" *ngIf="draft.currency !== 'RUB'">
-            <span>&nbsp;</span>
-            <small>Чеки не в рублях не входят в итог месяца</small>
-          </div>
+        </div>
+        <small *ngIf="draft.currency !== 'RUB'">Чеки не в рублях не входят в итог месяца</small>
+
+        <div class="receipt-grid">
+          <label class="receipt-field">
+            <span>Дата</span>
+            <input type="date" name="purchasedOn" [(ngModel)]="draft.purchasedOn" [max]="maxDate" min="2000-01-01"
+                   [attr.aria-invalid]="!!errors['purchasedOn']" />
+            <small class="receipt-error" *ngIf="errors['purchasedOn']">{{ errors['purchasedOn'] }}</small>
+          </label>
+          <label class="receipt-field">
+            <span>Время (необязательно)</span>
+            <input type="time" name="purchasedTime" [(ngModel)]="draft.purchasedTime" [attr.aria-invalid]="!!errors['purchasedTime']" />
+            <small class="receipt-error" *ngIf="errors['purchasedTime']">{{ errors['purchasedTime'] }}</small>
+          </label>
         </div>
 
         <label class="receipt-field">
@@ -116,6 +118,12 @@
         <button type="button" class="receipt-ghost receipt-add" (click)="addItem()">
           <mat-icon fontIcon="add" aria-hidden="true"></mat-icon> Добавить позицию
         </button>
+
+        <label class="receipt-field">
+          <span>Теги через запятую</span>
+          <input type="text" name="tags" [(ngModel)]="draft.tagsText" placeholder="Дача, кухня" [attr.aria-invalid]="!!errors['tags']" />
+          <small class="receipt-error" *ngIf="errors['tags']">{{ errors['tags'] }}</small>
+        </label>
 
         <label class="receipt-field">
           <span>Заметка</span>

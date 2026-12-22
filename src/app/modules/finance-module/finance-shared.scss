@@ -49,6 +49,13 @@
   }
 }
 
+%finance-field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
 %finance-input {
   @include ui-input-field;
   font: inherit;
@@ -58,6 +65,10 @@
   }
   width: 100%;
   min-width: 0;
+  max-width: 100%;
+  &[type='date'], &[type='time'] {
+    color-scheme: dark;
+  }
   box-sizing: border-box;
   height: 42px;
 

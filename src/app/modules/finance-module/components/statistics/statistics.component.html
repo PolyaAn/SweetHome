@@ -1,0 +1,45 @@
+<section class="stats" *ngIf="data$ | async as data; else loading">
+  <ng-container *ngIf="data !== 'error'; else failed">
+    <div class="stats__heading">
+      <select aria-label="Период для разбивки расходов" [ngModel]="monthIndex"
+              (ngModelChange)="monthIndex = $event; group(data, mode)">
+        <option [ngValue]="null">{{ monthTitle(data.months[0]) }} — {{ monthTitle(summary.month) }}</option>
+        <option *ngFor="let month of months" [ngValue]="month.index">{{ month.title }}</option>
+      </select>
+      <strong>{{ formatMoney(amount(data.overall)) }}</strong>
+    </div>
+    <ng-container *ngIf="data.overall.total; else empty">
+      <div class="stats__switch">
+        <button type="button" [attr.aria-pressed]="mode === 'tags'" (click)="group(data, 'tags')">По тегам</button>
+        <button type="button" [attr.aria-pressed]="mode === 'categories'" (click)="group(data, 'categories')">По категориям</button>
+      </div>
+      <p *ngIf="mode === 'tags'">Каждый тег учитывает полную сумму чека. В общем итоге чек учтён один раз.</p>
+      <div class="stats__rows">
+        <p *ngIf="!rows.length">В этом месяце нет расходов в рублях.</p>
+        <button type="button" *ngFor="let row of rows" [attr.aria-pressed]="selected === row" (click)="select(data, row)">
+          <span>{{ row.label }}</span>
+          <strong>{{ formatMoney(amount(row.series)) }}</strong>
+        </button>
+      </div>
+
+      <div class="stats__heading">
+        <b>{{ selected?.label || 'Все расходы' }} по месяцам</b>
+        <button type="button" *ngIf="selected" (click)="select(data, null)">Сбросить</button>
+      </div>
+      <div class="stats__month" *ngFor="let month of months">
+        <span>{{ month.title }}</span>
+        <span class="stats__track" aria-hidden="true">
+          <span [style.width.%]="(selected?.series ?? data.overall).amounts[month.index] / peak * 100"
+                [style.background-color]="selected?.color"></span>
+        </span>
+        <strong>{{ formatMoney((selected?.series ?? data.overall).amounts[month.index]) }}</strong>
+      </div>
+    </ng-container>
+  </ng-container>
+</section>
+<ng-template #empty><p>За этот период нет расходов в рублях.</p></ng-template>
+<ng-template #loading><p role="status">Загружаем статистику…</p></ng-template>
+<ng-template #failed>
+  <p role="alert">Не удалось загрузить статистику</p>
+  <button type="button" (click)="load()">Повторить</button>
+</ng-template>

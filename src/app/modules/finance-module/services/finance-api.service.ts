@@ -11,6 +11,7 @@ import {
   FinanceReceiptList,
   FinanceReceiptUpdateRequest,
   FinanceSummary,
+  FinanceStatistics,
 } from '../models/finance.model';
 
 @Injectable()
@@ -37,6 +38,10 @@ export class FinanceApiService {
     }
 
     return this.dictionaries$;
+  }
+
+  getStatistics(month: string): Observable<FinanceStatistics> {
+    return this.http.get<FinanceStatistics>(`${this.baseUrl}/statistics`, {params: {month}, withCredentials: true});
   }
 
   getSummary(month: string): Observable<FinanceSummary> {

@@ -1,4 +1,5 @@
 export type FinanceCategoryCode =
+  | 'MARKETPLACES' | 'REPAIR'
   | 'GROCERIES' | 'CAFE' | 'TRANSPORT' | 'CAR' | 'HOME' | 'HEALTH' | 'BEAUTY' | 'CLOTHES' | 'PETS'
   | 'ELECTRONICS' | 'ENTERTAINMENT' | 'SERVICES' | 'UTILITIES' | 'TRAVEL' | 'GIFTS' | 'EDUCATION' | 'OTHER';
 
@@ -35,6 +36,8 @@ export interface FinanceReceipt {
   status: FinanceReceiptStatus;
   failureReason: FinanceFailureReason | null;
   purchasedOn: string;
+  purchasedTime: string | null;
+  tags: string[];
   store: string | null;
   total: number;
   currency: string;
@@ -74,7 +77,22 @@ export interface FinanceSummary {
   categories: FinanceCategoryAmount[];
 }
 
+export interface FinanceSeries {
+  total: number;
+  amounts: number[];
+}
+
+export interface FinanceStatistics {
+  months: string[];
+  overall: FinanceSeries;
+  categories: Partial<Record<FinanceCategoryCode, FinanceSeries>>;
+  tags: Record<string, FinanceSeries>;
+  untagged: FinanceSeries;
+}
+
 export interface FinanceManualReceiptRequest {
+  purchasedTime: string | null;
+  tags: string[];
   total: number;
   category: FinanceCategoryCode;
   purchasedOn: string;
@@ -92,6 +110,8 @@ export interface FinanceReceiptItemUpdate {
 }
 
 export interface FinanceReceiptUpdateRequest {
+  purchasedTime: string | null;
+  tags: string[];
   purchasedOn: string;
   store: string | null;
   total: number;
@@ -110,6 +130,8 @@ export const FINANCE_FALLBACK_DICTIONARIES: FinanceDictionaries = {
     {code: 'TRANSPORT', name: 'Транспорт', icon: 'directions_bus', color: '#29B6F6'},
     {code: 'CAR', name: 'Автомобиль', icon: 'directions_car', color: '#5C6BC0'},
     {code: 'HOME', name: 'Дом и хозтовары', icon: 'chair', color: '#8D6E63'},
+    {code: 'MARKETPLACES', name: 'Маркетплейсы', icon: 'shopping_bag', color: '#00897B'},
+    {code: 'REPAIR', name: 'Ремонт', icon: 'construction', color: '#E68A36'},
     {code: 'HEALTH', name: 'Здоровье', icon: 'medication', color: '#EF5350'},
     {code: 'BEAUTY', name: 'Красота и гигиена', icon: 'spa', color: '#EC407A'},
     {code: 'CLOTHES', name: 'Одежда и обувь', icon: 'checkroom', color: '#AB47BC'},

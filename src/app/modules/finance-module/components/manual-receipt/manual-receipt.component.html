@@ -27,11 +27,23 @@
       <small class="manual-error" *ngIf="errors['purchasedOn']">{{ errors['purchasedOn'] }}</small>
     </label>
     <label class="manual-field">
-      <span>Где</span>
-      <input type="text" name="store" [(ngModel)]="store" maxlength="120" placeholder="Необязательно" autocomplete="off" />
-      <small class="manual-error" *ngIf="errors['store']">{{ errors['store'] }}</small>
+      <span>Время (необязательно)</span>
+      <input type="time" name="purchasedTime" [(ngModel)]="purchasedTime" [attr.aria-invalid]="!!errors['purchasedTime']" />
+      <small class="manual-error" *ngIf="errors['purchasedTime']">{{ errors['purchasedTime'] }}</small>
     </label>
   </div>
+
+  <label class="manual-field">
+    <span>Где</span>
+    <input type="text" name="store" [(ngModel)]="store" maxlength="120" placeholder="Необязательно" autocomplete="off" />
+    <small class="manual-error" *ngIf="errors['store']">{{ errors['store'] }}</small>
+  </label>
+
+  <label class="manual-field">
+    <span>Теги через запятую</span>
+    <input type="text" name="tags" [(ngModel)]="tagsText" placeholder="Дача, кухня" [attr.aria-invalid]="!!errors['tags']" />
+    <small class="manual-error" *ngIf="errors['tags']">{{ errors['tags'] }}</small>
+  </label>
 
   <label class="manual-field">
     <span>Заметка</span>

@@ -114,6 +114,10 @@ export function parseQuantity(text: string | null | undefined): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+export function parseTags(text: string): string[] {
+  return text.split(',').map(tag => tag.trim().replace(/^#+/, '').trim()).filter(Boolean);
+}
+
 export function pluralize(count: number, one: string, few: string, many: string): string {
   const mod10: number = Math.abs(count) % 10;
   const mod100: number = Math.abs(count) % 100;
