@@ -62,6 +62,7 @@ export class AdminMonitoringComponent implements OnInit {
     books: 'Книги',
     coins: 'Монеты',
     products: 'Продукты',
+    trips: 'Путешествия',
     profile: 'Профиль',
   };
 

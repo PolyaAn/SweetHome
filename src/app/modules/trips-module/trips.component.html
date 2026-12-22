@@ -1,0 +1,218 @@
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol id="mark" viewBox="0 0 24 24"><path d="M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4Z"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+  <symbol id="edit" viewBox="0 0 24 24"><path d="m3 21 5-1L21 7l-4-4L4 16ZM14 6l4 4"/></symbol>
+</svg>
+
+<div class="travel">
+  @if (status() === 'error') {
+    <div class="notice" role="alert">Личные планы не загрузились.
+      <button (click)="load()">Повторить</button>
+    </div>
+  }
+  @if (!id) {
+    <header>
+      <h2>Куда поедем?</h2>
+      <button class="primary" [disabled]="!ready()" (click)="open('city')">
+        <svg aria-hidden="true"><use href="#plus"/></svg>Добавить город
+      </button>
+    </header>
+    <div class="tools">
+      <nav aria-label="Список городов">
+        <button [attr.aria-pressed]="!mine()" (click)="mine.set(false)">Все города</button>
+        <button [attr.aria-pressed]="mine()" (click)="mine.set(true)">Мои планы <span>{{trips().length}}</span></button>
+      </nav>
+      <label class="search">
+        <svg aria-hidden="true"><use href="#find"/></svg>
+        <input type="search" placeholder="Город или страна" aria-label="Город или страна"
+               [ngModel]="query()" (ngModelChange)="query.set($event)">
+      </label>
+    </div>
+    <div class="grid">
+      @for (city of cities(); track city.id) {
+        <a class="card" [routerLink]="['/trips', city.id]" [queryParams]="filters()">
+          <img [src]="'/assets/trips/' + (city.guide?.id || 'custom') + '.svg'" alt="">
+          @if (city.trip) {
+            <span class="badge"><svg aria-hidden="true"><use href="#mark"/></svg>В планах</span>
+          }
+          <div class="caption">
+            <div class="row"><small>{{city.country || 'Мой город'}}</small><svg aria-hidden="true"><use href="#arrow"/></svg></div>
+            <h3>{{city.name}}</h3>
+            <p>{{city.guide?.tagline || (city.trip?.places?.length ? 'Мест в плане · ' + city.trip?.places?.length : 'Составить свой маршрут')}}</p>
+          </div>
+        </a>
+      } @empty {
+        <div class="empty" role="status">
+          @if (status() === 'loading') { Загружаем планы… }
+          @else if (query().trim()) {
+            <h3>Город не найден</h3>
+            <p>Проверьте название или добавьте свой город.</p>
+            <button (click)="query.set('')">Сбросить поиск</button>
+          } @else if (status() !== 'error') {
+            <h3>Здесь появятся ваши поездки</h3>
+            <p>Откройте город и сохраните место или целый день.</p>
+            <button (click)="mine.set(false)">Выбрать город</button>
+          }
+        </div>
+      }
+    </div>
+  }
+  @if (trip(); as city) {
+    <div class="detail">
+      <aside>
+        <img [src]="'/assets/trips/' + (guide?.id || 'custom') + '.svg'" alt="">
+        <div class="caption">
+          <small>{{city.country || 'Мой город'}}</small>
+          <h2>{{city.name}}</h2>
+          @if (guide) {
+            <details [open]="!compact">
+              <summary>Советы перед поездкой</summary>
+              <p>{{guide.tip}}</p>
+            </details>
+            <a class="link" [href]="guide.source" rel="noopener noreferrer" target="_blank">Гид по городу ↗</a>
+          } @else {
+            <button (click)="open('city')" [disabled]="!ready()">Изменить город</button>
+          }
+        </div>
+      </aside>
+
+      <section #tabs>
+        @if (guide) {
+          <nav aria-label="Разделы города">
+            <button [attr.aria-pressed]="tab()==='route'" (click)="select('route')">Маршрут</button>
+            <button [attr.aria-pressed]="tab()==='stay'" (click)="select('stay')">Жильё</button>
+            <button [attr.aria-pressed]="tab()==='plan'" (click)="select('plan')">
+              Мой план <span>{{city.saved.length + city.places.length}}</span>
+            </button>
+          </nav>
+        }
+        @if (tab() === 'plan') {
+          <div class="actions">
+            <button class="primary" (click)="open('place')" [disabled]="!ready()">
+              <svg aria-hidden="true"><use href="#plus"/></svg>Своё место
+            </button>
+            <button (click)="open('notes')" [disabled]="!ready()">Заметки</button>
+            @if (plan().length || city.notes) { <button (click)="copy(city)">Скопировать план</button> }
+          </div>
+          @if (city.notes) { <p class="notes">{{city.notes}}</p> }
+          @if (!plan().length) {
+            <div class="empty">
+              <h3>Пока нет мест</h3>
+              <p>Добавьте свой отель, кафе или достопримечательность.</p>
+              @if (guide) { <button (click)="select('route')">Выбрать из маршрута</button> }
+            </div>
+          }
+        } @else if (tab() === 'stay') {
+          <p>Сравните районы и отели. Цены и свободные номера на ваши даты уточняйте на сайте отеля.</p>
+        } @else {
+          <p>Маршрут на два дня. Время остановок примерное.</p>
+        }
+        @if (tab() !== 'plan') {
+          <button class="jump" (click)="jump()">{{tab() === 'stay' ? 'К отелям ↓' : 'Ко второму дню ↓'}}</button>
+        }
+        @for (group of sections(); track group.title) {
+          <div class="row heading">
+            <h3>{{group.title}}</h3>
+            @if (tab()==='route') {
+              <button [disabled]="!ready() || savedAll(group.items)" (click)="saveEntries(group.items)">
+                {{savedAll(group.items) ? 'День в плане' : '+ Весь день в план'}}
+              </button>
+            }
+          </div>
+          @if (group.url) {
+            <a class="link day-link" [href]="group.url" target="_blank" rel="noopener noreferrer">
+              <svg aria-hidden="true"><use href="#pin"/></svg>Маршрут дня на карте ↗
+            </a>
+          }
+          @for (item of group.items; track item.id) {
+            <article>
+              <div>
+                <small>@if (item.time) { <b>{{item.time}}</b> · }{{kinds[item.kind]}}</small>
+                <h4>{{item.name}}</h4>
+                @if (item.note) { <p>{{item.note}}</p> }
+                <div class="actions">
+                  <a class="link" [href]="mapLink(city, item)" target="_blank" rel="noopener noreferrer">
+                    <svg aria-hidden="true"><use href="#pin"/></svg>На карте
+                  </a>
+                  @if (item.url) {
+                    <a class="link" [href]="item.url" target="_blank" rel="noopener noreferrer">
+                      {{item.kind === 'hotel' ? 'Сайт отеля' : 'Подробнее'}} ↗
+                    </a>
+                  }
+                </div>
+              </div>
+              @if (tab()==='plan' && !city.saved.includes(item.id)) {
+                <button [disabled]="!ready()" (click)="open('place', item)" [attr.aria-label]="'Изменить ' + item.name">
+                  <svg aria-hidden="true"><use href="#edit"/></svg>
+                </button>
+              } @else {
+                <button class="bookmark" [disabled]="!ready()" (click)="saveEntries([item])"
+                        [attr.aria-pressed]="city.saved.includes(item.id)"
+                        [attr.aria-label]="(city.saved.includes(item.id) ? 'Убрать из плана ' : 'В план ') + item.name"
+                        [title]="city.saved.includes(item.id) ? 'Убрать из плана' : 'Добавить в план'">
+                  <svg aria-hidden="true"><use href="#mark"/></svg>
+                </button>
+              }
+            </article>
+          }
+        }
+        @if (tab()==='plan' && city.version) {
+          <button class="danger" [disabled]="!ready()" (click)="open('delete')">{{guide ? 'Удалить план' : 'Удалить город'}}</button>
+        }
+      </section>
+    </div>
+  } @else if (id && status() === 'loading') {
+    <p role="status">Загружаем город…</p>
+  } @else if (id) {
+    <div class="empty">
+      @if (status() === 'ready') { <h3>Город не найден</h3> }
+      <a routerLink="/trips">Все города</a>
+    </div>
+  }
+</div>
+
+<dialog #panel aria-labelledby="dialog-title" (cancel)="$event.preventDefault(); close()">
+  @if (editor) {
+    <form (ngSubmit)="submit()">
+      <fieldset [disabled]="busy() || conflict()">
+        @switch (editor) {
+          @case ('city') {
+            <h3 id="dialog-title">{{id ? 'Изменить город' : 'Добавить город'}}</h3>
+            <label>Город<input name="name" required maxlength="120" [(ngModel)]="cityName"></label>
+            <label>Страна<input name="country" maxlength="120" [(ngModel)]="country"></label>
+          }
+          @case ('notes') {
+            <h3 id="dialog-title">Заметки о поездке</h3>
+            <textarea aria-label="Заметки" name="notes" rows="7" maxlength="4000" placeholder="Даты, билеты, что взять с собой…" [(ngModel)]="notes"></textarea>
+          }
+          @case ('place') {
+            <h3 id="dialog-title">{{place.id ? 'Изменить место' : 'Своё место'}}</h3>
+            <label>Название<input name="name" required maxlength="160" [(ngModel)]="place.name"></label>
+            <label>Категория
+              <select name="kind" [(ngModel)]="place.kind">
+                @for (key of typeOptions; track key) { <option [value]="key">{{kinds[key]}}</option> }
+              </select>
+            </label>
+            <label>День поездки (0 — без даты)<input type="number" name="day" required min="0" max="365" [(ngModel)]="place.day"></label>
+            <label>Описание<textarea name="note" rows="3" maxlength="1000" placeholder="Адрес, чем понравилось…" [(ngModel)]="place.note"></textarea></label>
+            @if (place.id) { <button type="button" class="danger" [disabled]="!ready()" (click)="removePlace()">Удалить место</button> }
+          }
+          @case ('delete') {
+            <h3 id="dialog-title">{{guide ? 'Удалить план?' : 'Удалить город?'}}</h3>
+            <p>{{trip()?.name}}. Все сохранённые места и заметки этой поездки будут удалены.</p>
+          }
+        }
+      </fieldset>
+      @if (error()) { <p role="alert">{{error()}}</p> }
+      <footer>
+        <button type="button" [disabled]="busy()" (click)="close()">Отмена</button>
+        <button type="submit" [class]="editor === 'delete' ? 'danger' : 'primary'" [disabled]="!ready() || conflict()">
+          {{busy() ? 'Сохраняем…' : editor === 'delete' ? 'Удалить' : 'Сохранить'}}
+        </button>
+      </footer>
+    </form>
+  }
+</dialog>

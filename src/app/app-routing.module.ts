@@ -1,13 +1,22 @@
 import { NgModule } from '@angular/core';
-import { RouterModule, Routes } from '@angular/router';
+import { Route, RouterModule, Routes } from '@angular/router';
 import { MainMenuComponent } from "./components/main-menu/main-menu.component";
 import { LoginComponent } from "./modules/auth/login/login.component";
 import { RegisterComponent } from "./modules/auth/register/register.component";
 import type { BooksComponent } from './modules/books-module/books.component';
 import type { CoinsComponent } from './modules/coins-module/coins.component';
 import type { ProductsComponent } from './modules/products-module/products.component';
+import type { TripsComponent } from './modules/trips-module/trips.component';
+
+const tripsRoute: Route = {
+  loadComponent: () => import('./modules/trips-module/trips.component').then(m => m.TripsComponent),
+  data: { title: 'Путешествия', activitySection: 'trips' },
+  canDeactivate: [(component: TripsComponent) => component.canDeactivate()],
+};
 
 const routes: Routes = [
+  { path: 'trips', ...tripsRoute },
+  { path: 'trips/:city', ...tripsRoute },
   {
     path: 'products',
     loadComponent: () => import('./modules/products-module/products.component').then(m => m.ProductsComponent),

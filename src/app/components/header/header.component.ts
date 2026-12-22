@@ -212,7 +212,12 @@ export class HeaderComponent extends BaseComponent implements OnInit {
   goBack(): void {
     const url = this.router.url.split('?')[0];
 
-    if (['/home', '/wardrobe', '/finance', '/books', '/coins', '/products', '/profile'].includes(url)) {
+    if (url.startsWith('/trips/')) {
+      this.router.navigate(['/trips'], { queryParamsHandling: 'preserve' });
+      return;
+    }
+
+    if (['/home', '/wardrobe', '/finance', '/books', '/coins', '/products', '/trips', '/profile'].includes(url)) {
       this.router.navigate(['/main']);
       return;
     }
