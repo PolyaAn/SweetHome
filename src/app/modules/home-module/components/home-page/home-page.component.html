@@ -3,11 +3,17 @@
     <section class="status-card" [class.loading]="state.loading || state.catalogLoading">
       <ng-container *ngIf="!state.loading && !state.catalogLoading; else statusSkeleton">
         <div class="status-copy">
-          <h2>{{ state.catalogError ? 'Нет данных от Home Assistant' : 'Умный дом' }}</h2>
+          <h2 *ngIf="state.catalogError; else homeTitle">Нет данных от Home Assistant</h2>
+          <ng-template #homeTitle>
+            <h2>{{ !dashboard.widgets.length && (dashboard.availableDeviceCount || dashboard.availableSensorCount) ? 'Home Assistant подключён' : 'Умный дом' }}</h2>
+          </ng-template>
           <p>{{ menuCaption(menuItems[1], dashboard) }}</p>
           <p>{{ menuCaption(menuItems[2], dashboard) }}</p>
         </div>
-        <div class="metric-row">
+        <p class="setup-hint" *ngIf="!dashboard.widgets.length && (dashboard.availableDeviceCount || dashboard.availableSensorCount)">
+          Откройте «Устройства» или «Датчики» и нажмите «+» рядом с нужным элементом. Комнату можно выбрать позже.
+        </p>
+        <div class="metric-row" *ngIf="dashboard.sensorCount">
           <div>
             <mat-icon fontIcon="device_thermostat"></mat-icon>
             <strong>{{ metric(dashboard.widgets, 'temperature') }}</strong>
@@ -28,13 +34,14 @@
     </section>
 
     <section class="menu-list" *ngIf="!state.loading; else menuSkeleton">
-      <a *ngFor="let item of menuItems" [routerLink]="item.route" class="menu-row">
+      <a *ngFor="let item of menuItems" [routerLink]="catalogCount(item, dashboard) ? item.route + '/add' : item.route" class="menu-row">
         <span class="menu-icon" [ngClass]="item.color">
           <mat-icon [fontIcon]="item.icon"></mat-icon>
         </span>
         <span class="menu-text">
           <strong>{{ item.label }}</strong>
-          <small>{{ menuCaption(item, dashboard) }}</small>
+          <small *ngIf="state.catalogLoading && (item.countKey === 'deviceCount' || item.countKey === 'sensorCount'); else caption">Загружаем каталог…</small>
+          <ng-template #caption><small>{{ menuCaption(item, dashboard) }}</small></ng-template>
         </span>
         <mat-icon fontIcon="chevron_right"></mat-icon>
       </a>
@@ -45,9 +52,9 @@
       <button type="button" (click)="reload()">Обновить</button>
     </section>
 
-    <section class="empty" *ngIf="!state.loading && !state.error && !state.catalogError && !dashboard.rooms.length && !dashboard.widgets.length">
+    <section class="empty" *ngIf="!state.loading && !state.catalogLoading && !state.error && !state.catalogError && !dashboard.widgets.length && !dashboard.availableDeviceCount && !dashboard.availableSensorCount">
       <mat-icon fontIcon="home"></mat-icon>
-      <h2>Данные умного дома пока недоступны</h2>
+      <h2>В Home Assistant нет поддерживаемых устройств и датчиков</h2>
       <button type="button" (click)="reload()">Обновить</button>
     </section>
   </ng-container>

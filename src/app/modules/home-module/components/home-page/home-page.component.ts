@@ -62,10 +62,24 @@ export class HomePageComponent {
 
   menuCaption(item: MenuItem, dashboard: HomeDashboardVm): string {
     if (item.countKey && item.forms) {
+      const available = this.catalogCount(item, dashboard);
+      if (available) {
+        return countText(available, item.forms) + ' в каталоге';
+      }
       const count = Number(dashboard[item.countKey]);
       return countText(count, item.forms);
     }
 
     return item.caption ?? '';
+  }
+
+  catalogCount(item: MenuItem, dashboard: HomeDashboardVm): number {
+    if (item.countKey === 'deviceCount' && !dashboard.deviceCount) {
+      return dashboard.availableDeviceCount;
+    }
+    if (item.countKey === 'sensorCount' && !dashboard.sensorCount) {
+      return dashboard.availableSensorCount;
+    }
+    return 0;
   }
 }

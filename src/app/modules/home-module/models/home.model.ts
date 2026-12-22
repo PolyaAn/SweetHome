@@ -149,6 +149,8 @@ export interface HomeDashboardVm {
   visibleRoomCount: number;
   deviceCount: number;
   sensorCount: number;
+  availableDeviceCount: number;
+  availableSensorCount: number;
   hiddenWidgetCount: number;
   scenarioCount: number;
   automationCount: number;

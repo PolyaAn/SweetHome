@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, catchError, combineLatest, finalize, map, Observable, of, Subject, switchMap, tap, timeout, timer } from 'rxjs';
+import { BehaviorSubject, catchError, combineLatest, EMPTY, finalize, map, Observable, of, Subject, switchMap, tap, timeout, timer } from 'rxjs';
 import {
   HomeAssistantCatalogWidget,
   HomeDashboardVm,
@@ -292,7 +292,7 @@ export class HomeFacadeService {
       tap(() => this.layoutSubject.next(normalized)),
       catchError(() => {
         this.patchState({error: 'Не удалось сохранить изменения'});
-        return of(void 0);
+        return EMPTY;
       }),
       finalize(() => this.patchState({saving: false})),
     );
@@ -314,6 +314,9 @@ export class HomeFacadeService {
       .map((room) => this.buildRoomVm(room, widgets));
     const rooms = allRooms.filter((room) => !room.hide);
     const unassignedWidgets = widgets.filter((widget) => !widget.roomId && !widget.hide);
+    const savedIds = new Set(layout.widgets.map(widget => widget.entityId));
+    const available = catalog.filter(item => !savedIds.has(item.id));
+    const availableSensorCount = available.filter(item => this.isSensorType(item.type)).length;
 
     return {
       allRooms,
@@ -321,6 +324,8 @@ export class HomeFacadeService {
       widgets,
       unassignedWidgets,
       visibleRoomCount: rooms.length,
+      availableDeviceCount: available.length - availableSensorCount,
+      availableSensorCount,
       deviceCount: widgets.filter((widget) => !widget.isSensor && !widget.hide).length,
       sensorCount: widgets.filter((widget) => widget.isSensor && !widget.hide).length,
       hiddenWidgetCount: widgets.filter((widget) => widget.hide).length,

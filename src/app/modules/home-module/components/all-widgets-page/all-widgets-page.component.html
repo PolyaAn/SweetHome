@@ -101,6 +101,9 @@
   </ng-container>
 
   <ng-template #empty>
-    <section class="empty">{{ emptyText(vm.kind) }}</section>
+    <section class="empty">
+      <p>{{ emptyText(vm.kind) }}</p>
+      <a class="action" [routerLink]="vm.kind === 'sensor' ? '/home/sensors/add' : '/home/devices/add'">Открыть каталог Home Assistant</a>
+    </section>
   </ng-template>
 </main>
