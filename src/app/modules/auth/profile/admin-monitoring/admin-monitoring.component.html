@@ -21,6 +21,39 @@
       </div>
     </dl>
 
+    @if (data.activeMonth; as visitors) {
+      <h3>Пользователи за 30 дней</h3>
+      @if (visitors.length) {
+        <p class="muted">Каждое посещение раздела считается отдельным визитом.</p>
+        <ul class="scroll-list visitors">
+          @for (user of visitors; track user.id) {
+            <li>
+              <details>
+                <summary>
+                  <strong>{{ user.name || user.id }}</strong>
+                  <span>Визиты <b>{{ user.visits }}</b></span>
+                  <time [attr.datetime]="user.lastSeenAt" title="Последний визит по Москве">
+                    {{ user.lastSeenAt | date:'dd.MM, HH:mm':moscowTime }} МСК
+                  </time>
+                  <small>Активных дней {{ user.activeDays }}</small>
+                </summary>
+                <dl class="breakdown">
+                  @for (entry of user.sections; track entry.section) {
+                    <div>
+                      <dt>{{ sectionNames[entry.section] || entry.section }}</dt>
+                      <dd>{{ entry.visits }}</dd>
+                    </div>
+                  }
+                </dl>
+              </details>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="muted">За последние 30 дней посещений не было.</p>
+      }
+    }
+
     <h3>Разделы за 30 дней</h3>
     @if (data.sections.length) {
       <table>

@@ -5,13 +5,26 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, timer } from 'rxjs';
 import { environment } from '../../../../../environments/environment';
 
+interface ActiveUser {
+  id: string;
+  name: string | null;
+  lastSeenAt: string;
+}
+
+interface MonthlyUser extends ActiveUser {
+  activeDays: number;
+  visits: number;
+  sections: { section: string; visits: number }[];
+}
+
 interface MonitoringOverview {
   day: string;
   updatedAt: string;
   dau: number;
   mau: number;
   sections: { section: string; users: number; visits: number }[];
-  activeToday: { id: string; name: string | null; lastSeenAt: string }[];
+  activeToday: ActiveUser[];
+  activeMonth?: MonthlyUser[];
   errors: {
     id: number;
     occurredAt: string;
