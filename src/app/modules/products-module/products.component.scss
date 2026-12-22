@@ -56,10 +56,11 @@ button {
 button:disabled { opacity: .48; cursor: default; }
 .primary { background: var(--peach); border-color: transparent; color: #302013; }
 .danger { color: var(--red); }
-input, textarea { width: 100%; background: var(--bg); font-weight: 500; }
+input, textarea { width: 100%; background: var(--bg); border-color: #718677; font-weight: 500; }
 textarea { resize: vertical; }
 ::placeholder { color: #a4b2a7; }
-:focus-visible { outline: 2px solid var(--peach); outline-offset: -2px; }
+:focus-visible { outline: 2px solid var(--peach); outline-offset: -3px; }
+.primary:focus-visible { outline-color: #302013; outline-offset: -4px; }
 h2:focus { outline: none; }
 
 .catalog { max-width: 1180px; margin: auto; padding: 0 clamp(16px, 4vw, 48px) 48px; }
@@ -90,7 +91,7 @@ header p {
 .filters { gap: 4px; }
 .filters button { color: var(--muted); background: transparent; border-color: transparent; padding: 8px 12px; }
 .filters span { font-size: 12px; opacity: .85; }
-.filters button[aria-pressed=true] { color: var(--leaf); border-color: #526646; background: #2b3c2b; }
+.filters button[aria-pressed=true] { color: var(--leaf); border-color: #8da981; background: #2b3c2b; }
 .search { position: relative; display: block; width: min(45%, 360px); }
 .search svg { position: absolute; top: 13px; left: 13px; color: var(--muted); }
 .search input { padding-left: 42px; font-size: 14px; }
@@ -107,6 +108,7 @@ header p {
 }
 .empty svg { width: 56px; height: 56px; color: var(--leaf); }
 .empty p { max-width: 420px; }
+.empty button { max-width: 100%; color: var(--leaf); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
 .card {
   flex-direction: column;
@@ -195,7 +197,7 @@ h3 small { float: right; }
 footer { justify-content: flex-end; flex-wrap: wrap; border-top: 1px solid var(--line); }
 .error { color: var(--red); padding: 8px var(--gap); font-size: 14px; }
 @media (hover: hover) {
-  button:enabled:hover { background-color: #354b3c; border-color: #668271; }
+  button:enabled:hover { background-color: #354b3c; border-color: #8da981; }
   .primary:enabled:hover { background-color: #ffc69c; }
 }
 @media (max-width: 790px) {
