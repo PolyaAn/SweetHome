@@ -72,5 +72,14 @@ export const MainWidgetsMock: MainWidget[] = [
     icon: 'account_balance_wallet',
     size: 2,
     hide: false,
+  },
+  {
+    alias: 'products',
+    id: '',
+    order: 10,
+    name: 'Продукты',
+    icon: 'restaurant_menu',
+    size: 2,
+    hide: false,
   }
 ];

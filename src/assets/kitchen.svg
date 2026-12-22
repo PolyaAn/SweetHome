@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 250">
+  <defs>
+    <pattern id="cloth" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path fill="#f3dcab" d="M0 0h32v32H0z"/>
+      <path stroke="#b85332" stroke-opacity=".62" stroke-width="16" d="M8 0v32M0 8h32"/>
+      <path stroke="#fbebbd" stroke-width="1" opacity=".8" d="M4 0v32M0 4h32"/>
+    </pattern>
+    <g id="basil">
+      <path fill="#77a041" d="M0 0Q-16-29 31-37 40 4 0 0"/>
+      <path fill="#456d39" d="M0 0Q10-18 31-37 40 4 0 0"/>
+      <path fill="none" stroke="#bfd166" stroke-width="1.5" d="M-3 5Q8-13 25-30M8-9l13-3M14-17l10-3M8-10v-10M15-18l1-8"/>
+    </g>
+    <g id="cherry">
+      <circle r="13" fill="#992d20"/>
+      <circle cx="-1" cy="-2" r="12" fill="#f65331"/>
+      <path d="M-8-4q0-4 5-5" stroke="#ffc37d" fill="none" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+    <g id="tomato">
+      <use href="#cherry" transform="scale(2.6)"/>
+      <path fill="#4a7331" d="m-4-10-15-1 13-5-7-13 12 9 10-12-5 15 18-3-15 9L9 1 0-9-15 0Z"/>
+      <path d="M0-12q-3-9 5-21" fill="none" stroke="#92af54" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g id="pasta" fill="none" stroke-linecap="round" stroke-width="4">
+      <path stroke="#e78435" d="M-52-39C-71 2-23 4 24-19S80-2 62 32M-36 56C-20 1 44-12 44 31S-12 71-45 33"/>
+      <path stroke="#ffb745" d="M-48-43C-74 21 86-75 61 12S-66 63-61 7M-28-56C-3-76 21-52 8-29S-41 8-33 34"/>
+      <path stroke="#ffda77" d="M-61 31C-22 60-8-51 26-40S78 40 17 61M-25 34C-10 46 7 11 35 9"/>
+    </g>
+  </defs>
+  <g transform="rotate(12 326 130)">
+    <rect x="235" y="41" width="194" height="180" rx="4" fill="url(#cloth)"/>
+    <path d="M240 48h182v166H240Z" fill="none" stroke="#8e452d" stroke-dasharray="4 3"/>
+    <path fill="#76442c" opacity=".4" d="M408 62q0 26-7 32v105q-8 9-15 0l4-105q-9-6-9-32Z"/>
+    <path fill="#fbdda4" d="M375 56h3l2 28h3l1-28h3l1 28h4l1-28h3l1 28h3l2-28h3c0 34-1 36-11 39l4 101q-8 8-16 0l5-101q-15-5-12-39"/>
+  </g>
+  <g transform="translate(239 120)">
+    <circle cx="4" cy="8" r="110" fill="#09130e" opacity=".48"/>
+    <circle r="108" fill="#decda9"/>
+    <circle cy="-3" r="106" fill="#fff2cd"/>
+    <circle cy="-3" r="98" fill="none" stroke="#59765f" stroke-width="4"/>
+    <circle cy="-3" r="91" fill="none" stroke="#59765f" stroke-width="1.5"/>
+    <circle cy="-3" r="81" fill="#dec59a"/>
+    <circle r="78" fill="#f7e5b7"/>
+    <circle r="71" fill="#ad3c24"/>
+    <use href="#pasta"/>
+    <use href="#pasta" transform="rotate(90)"/>
+    <use href="#pasta" transform="rotate(210) scale(.9)"/>
+    <use href="#pasta" transform="rotate(30) scale(.6)"/>
+    <use href="#cherry" x="30" y="-39"/>
+    <use href="#cherry" x="50" y="15"/>
+    <use href="#cherry" x="-4" y="55"/>
+    <use href="#cherry" x="-36" y="-32"/>
+    <use href="#cherry" x="-47" y="23"/>
+    <use href="#basil" transform="translate(2 2) rotate(-83)"/>
+    <use href="#basil" transform="translate(0 3) rotate(20) scale(.88)"/>
+    <use href="#basil" transform="translate(1 1) rotate(171) scale(.72)"/>
+    <path fill="none" stroke="#fff1b7" stroke-width="4" d="m-44-11 9 4m15-33 9-7m1 18 2-8m19 63 8 3m11-15-3 7m7 9 10-4m-73 16-9-3m3-20 4-6m79-20 7 3m-7-18 4-6"/>
+  </g>
+  <use href="#basil" transform="translate(86 132) rotate(-95) scale(1.45)"/>
+  <use href="#basil" transform="translate(73 118) rotate(-28) scale(1.3)"/>
+  <use href="#tomato" transform="translate(54 154) rotate(-18)"/>
+  <use href="#tomato" transform="translate(103 175) scale(.86) rotate(16)"/>
+  <use href="#basil" transform="translate(421 148) rotate(13) scale(1.3)"/>
+  <use href="#basil" transform="translate(419 149) rotate(76)"/>
+  <use href="#cherry" x="437" y="169"/>
+  <use href="#cherry" x="460" y="183"/>
+  <use href="#basil" transform="translate(109 58) rotate(-85) scale(.69)"/>
+  <path fill="none" stroke="#eeb763" stroke-linecap="round" stroke-width="4" d="m88 217 3-4m36 13 3 2M42 54l3 5m79-26 4-3m308 46 6 1m13 13 3-4M7 111l4 1m444 98 3 3"/>
+</svg>

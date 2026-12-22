@@ -5,8 +5,15 @@ import { LoginComponent } from "./modules/auth/login/login.component";
 import { RegisterComponent } from "./modules/auth/register/register.component";
 import type { BooksComponent } from './modules/books-module/books.component';
 import type { CoinsComponent } from './modules/coins-module/coins.component';
+import type { ProductsComponent } from './modules/products-module/products.component';
 
 const routes: Routes = [
+  {
+    path: 'products',
+    loadComponent: () => import('./modules/products-module/products.component').then(m => m.ProductsComponent),
+    data: { title: 'Продукты', activitySection: 'products' },
+    canDeactivate: [(component: ProductsComponent) => component.canDeactivate()],
+  },
   {
     path: 'coins',
     loadComponent: () => import('./modules/coins-module/coins.component').then(m => m.CoinsComponent),
