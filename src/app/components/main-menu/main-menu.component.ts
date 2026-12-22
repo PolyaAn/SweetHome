@@ -197,6 +197,11 @@ export class MainMenuComponent extends BaseComponent implements OnInit {
       return;
     }
 
+    if (widget.alias === 'products') {
+      this.router.navigate(['/products']);
+      return;
+    }
+
     if (widget.alias === 'coins') {
       this.router.navigate(['/coins']);
       return;
