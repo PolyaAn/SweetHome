@@ -9,7 +9,7 @@ import { SharedService } from '../../../shared/services/shared.service';
 import { AllWidgetsPageComponent } from '../components/all-widgets-page/all-widgets-page.component';
 import { CatalogAddPageComponent } from '../components/catalog-add-page/catalog-add-page.component';
 import { HomePageComponent } from '../components/home-page/home-page.component';
-import { HomeAssistantCatalogWidget, HomeRealtimeMessage, HomeUiState, SmartHomeLayout, WidgetVm } from '../models/home.model';
+import { HomeAssistantCatalogWidget, HomeRealtimeMessage, HomeUiState, ScenarioRun, SmartHomeLayout, WidgetVm } from '../models/home.model';
 import { HomeApiService } from './home-api.service';
 import { HomeFacadeService } from './home-facade.service';
 import { HomeRealtimeService } from './home-realtime.service';
@@ -25,7 +25,7 @@ describe('HomeFacadeService', () => {
 
   beforeEach(() => {
     api = jasmine.createSpyObj<HomeApiService>('HomeApiService', [
-      'getLayout', 'getCatalog', 'getScenarios', 'getAutomations', 'getEvents', 'saveLayout', 'executeAction',
+      'getRuns', 'startScenario', 'stopRun', 'getLayout', 'getCatalog', 'getScenarios', 'getAutomations', 'getEvents', 'saveLayout', 'executeAction',
     ]);
     api.getLayout.and.returnValue(of({
       rooms: [{id: 'room', name: 'Комната', icon: '', order: 0, hide: false}],
@@ -39,6 +39,47 @@ describe('HomeFacadeService', () => {
     facade = new HomeFacadeService(api, realtime);
     facade.uiState$.subscribe(value => state = value);
   });
+
+  const run: ScenarioRun = {
+    id: 'run', scenarioId: 'film', name: 'Кино', startedAt: '2026-01-01T10:00:00Z', status: 'running', steps: [],
+  };
+
+  it('keeps the live result when the history and launch responses arrive late', fakeAsync(() => {
+    const history = new Subject<ScenarioRun[]>();
+    const launch = new Subject<ScenarioRun>();
+    api.getRuns.and.returnValue(history);
+    api.startScenario.and.returnValue(launch);
+    api.getCatalog.and.returnValue(of([]));
+    let runs: ScenarioRun[] = [];
+    facade.runs$.subscribe(value => runs = value);
+    facade.refreshRuns();
+    facade.quickRun('film');
+    messages.next({type: 'SCENARIO_FINISHED', occurredAt: '', payload: {...run, status: 'completed'}});
+    launch.next(run);
+    launch.complete();
+    history.next([run, {...run, id: 'old', status: 'completed'}]);
+    history.complete();
+    tick(3500);
+    expect(runs.map(r => r.status)).toEqual(['completed', 'completed']);
+    expect(api.getRuns).toHaveBeenCalledTimes(1);
+    expect(state.saving).toBeFalse();
+    facade.ngOnDestroy();
+  }));
+
+  it('recovers progress without the socket and stops polling after cancellation', fakeAsync(() => {
+    api.startScenario.and.returnValue(of(run));
+    api.stopRun.and.returnValue(of(undefined));
+    api.getRuns.and.returnValues(of([run]), of([{...run, status: 'cancelled'}]));
+    facade.quickRun('film');
+    tick(3100);
+    expect(api.getRuns).toHaveBeenCalledTimes(1);
+    facade.quickRun('film', run.id);
+    expect(api.stopRun).toHaveBeenCalledWith(run.id);
+    tick(7000);
+    expect(api.getRuns).toHaveBeenCalledTimes(2);
+    expect(api.startScenario).toHaveBeenCalledTimes(1);
+    facade.ngOnDestroy();
+  }));
 
   const sensor: HomeAssistantCatalogWidget = {
     id: 'sensor.test', type: 'sensor', name: 'Температура', state: '18', displayType: 'value',

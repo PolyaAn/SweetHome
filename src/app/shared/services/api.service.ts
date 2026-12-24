@@ -30,6 +30,10 @@ export class ApiService {
     return this.http.put<T>(this.buildUrl(url), body, this.withDefaultCredentials(options));
   }
 
+  delete<T>(url: string): Observable<T> {
+    return this.http.delete<T>(this.buildUrl(url), {withCredentials: true});
+  }
+
   private buildUrl(url: string): string {
     if (url.startsWith('http://') || url.startsWith('https://')) {
       return url;

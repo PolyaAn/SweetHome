@@ -1,0 +1,111 @@
+<main class="page" *ngIf="facade.uiState$ | async as state">
+  <header>
+    <a class="quiet" [routerLink]="editing ? '/home/scenarios' : '/home'">
+      <mat-icon fontIcon="arrow_back"></mat-icon>{{ editing ? 'Сценарии' : 'Дом' }}
+    </a>
+    <a class="primary" *ngIf="!editing" routerLink="/home/scenarios/create"><mat-icon fontIcon="add"></mat-icon>Создать</a>
+  </header>
+
+  <ng-container *ngIf="!editing; else editor">
+    <nav>
+      <button [class.active]="!history" (click)="history = false">Мои сценарии</button>
+      <button [class.active]="history" (click)="history = true; facade.refreshRuns()">История</button>
+    </nav>
+    <p *ngIf="error || state.error" class="error" role="alert">{{error || state.error}}</p>
+    <ng-container *ngIf="!history; else journal">
+      <section class="cards" *ngIf="facade.scenarios$ | async as items">
+        <article class="card" *ngFor="let item of items; trackBy: trackId">
+          <div class="summary">
+            <mat-icon class="symbol" [fontIcon]="icon(item.icon)"></mat-icon>
+            <div class="name">
+              <strong>{{item.name}}</strong>
+              <small>Шагов {{stepCount(item.actions)}}{{item.pinned ? ' · На главной' : ''}}</small>
+            </div>
+            <button class="play" *ngIf="latest(item.id)?.status !== 'running'; else running"
+                    [attr.aria-label]="'Запустить ' + item.name" (click)="launch(item)" [disabled]="busy">
+              <mat-icon fontIcon="play_arrow"></mat-icon>
+            </button>
+            <ng-template #running>
+              <button class="stop" aria-label="Остановить" (click)="stop(latest(item.id)!)" [disabled]="busy">
+                <mat-icon fontIcon="stop"></mat-icon>
+              </button>
+            </ng-template>
+          </div>
+          <button class="last" (click)="history = true" *ngIf="latest(item.id) as last" [class.bad]="last.status === 'failed'">
+            {{statuses[last.status]}} · {{last.startedAt | date:'dd.MM HH:mm:ss'}} <mat-icon fontIcon="chevron_right"></mat-icon>
+          </button>
+          <footer>
+            <a [routerLink]="['/home/scenarios', item.id, 'edit']"><mat-icon fontIcon="edit"></mat-icon>Изменить</a>
+            <button (click)="duplicate(item)" [disabled]="busy" aria-label="Создать копию"><mat-icon fontIcon="content_copy"></mat-icon>Копия</button>
+            <button class="delete" (click)="remove(item)" [disabled]="busy || latest(item.id)?.status === 'running'" aria-label="Удалить сценарий"><mat-icon fontIcon="delete_outline"></mat-icon></button>
+          </footer>
+        </article>
+        <div class="empty" *ngIf="!items.length && !state.loading">
+          <mat-icon class="symbol" fontIcon="auto_awesome"></mat-icon>
+          <h2>Несколько действий одной кнопкой</h2>
+          <p>Например, для вечера кино закройте шторы, приглушите свет и включите телевизор.</p>
+          <a class="primary" routerLink="/home/scenarios/create">Создать сценарий</a>
+        </div>
+      </section>
+    </ng-container>
+    <ng-template #journal>
+      <div class="empty" *ngIf="!runs.length">Запусков пока нет</div>
+      <details class="card" *ngFor="let run of runs; trackBy: trackId; first as first" [open]="first || run.status === 'running'">
+        <summary>
+          <strong>{{run.name}}</strong> {{run.scenarioId ? '' : '· Тест'}}
+          <small [class.bad]="run.status === 'failed'">{{run.startedAt | date:'dd.MM.yyyy HH:mm:ss'}} · {{statuses[run.status]}}</small>
+        </summary>
+        <ng-container *ngTemplateOutlet="results; context: {$implicit: run}"></ng-container>
+      </details>
+    </ng-template>
+  </ng-container>
+
+  <ng-template #editor>
+    <p *ngIf="loading">{{error || 'Загружаем сценарий…'}}</p>
+    <ng-container *ngIf="!loading">
+      <fieldset [disabled]="busy">
+        <section class="card settings">
+          <label>Название
+            <input [(ngModel)]="draft.name" (ngModelChange)="changed()" placeholder="Например, Вечер кино" maxlength="100">
+          </label>
+          <div class="icons" role="group" aria-label="Значок">
+            <button *ngFor="let icon of icons" [class.chosen]="draft.icon === icon[0]" [attr.aria-label]="icon[1]"
+                    [attr.aria-pressed]="draft.icon === icon[0]" (click)="draft.icon = icon[0]; changed()">
+              <mat-icon [fontIcon]="icon[0]"></mat-icon>
+            </button>
+          </div>
+          <label class="pin"><input type="checkbox" [(ngModel)]="draft.pinned" (ngModelChange)="changed()">Показывать на странице «Дом»</label>
+        </section>
+        <h2>Последовательность</h2>
+        <p class="hint" *ngIf="state.catalogLoading">Получаем устройства…</p>
+        <ng-container *ngIf="facade.catalog$ | async as catalog">
+          <p class="hint" *ngIf="!catalog.length && !state.catalogLoading">Каталог пуст. Проверьте связь с Home Assistant и доступ к устройствам.</p>
+          <app-scenario-steps *ngIf="facade.layout$ | async as layout" [steps]="draft.actions"
+              [catalog]="catalog" [layout]="layout" (changed)="changed()"></app-scenario-steps>
+        </ng-container>
+      </fieldset>
+      <section class="card test" *ngIf="testRun as run">
+        <strong>Тест · {{statuses[run.status]}}</strong>
+        <ng-container *ngTemplateOutlet="results; context: {$implicit: run}"></ng-container>
+      </section>
+      <div class="actions">
+        <p *ngIf="notice || error" [class.bad]="error" role="status">{{error || notice}}</p>
+        <div>
+          <button [disabled]="busy" (click)="submit('validate')">Проверить</button>
+          <button [disabled]="busy || testRun?.status === 'running'" (click)="submit('test')"><mat-icon fontIcon="play_arrow"></mat-icon>Тест</button>
+          <button class="primary" [disabled]="busy" (click)="submit('save')">Сохранить</button>
+        </div>
+      </div>
+    </ng-container>
+  </ng-template>
+
+  <ng-template #results let-run>
+    <div class="result" *ngFor="let step of run.steps">
+      <span>{{step.path}} · {{step.label}} {{actionNames[step.action] || ''}} {{step.value ?? ''}}</span>
+      <small [class.bad]="step.status === 'failed'">{{statuses[step.status]}}{{step.condition == null ? '' : step.condition ? ' · Тогда' : ' · Иначе'}}</small>
+      <small class="bad" *ngIf="step.error">{{step.error}}</small>
+    </div>
+    <p class="bad" *ngIf="run.error">{{run.error}}</p>
+    <button class="stop" *ngIf="run.status === 'running'" [disabled]="busy" (click)="stop(run)">Остановить</button>
+  </ng-template>
+</main>

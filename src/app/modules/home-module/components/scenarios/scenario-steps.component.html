@@ -1,0 +1,80 @@
+<div cdkDropList class="sequence" [cdkDropListData]="steps" (cdkDropListDropped)="move($event.previousIndex, $event.currentIndex)">
+  <article *ngFor="let step of steps; index as i" cdkDrag [cdkDragData]="step" class="step">
+    <div class="head">
+      <span cdkDragHandle class="handle" title="Перетащить"><mat-icon fontIcon="drag_indicator"></mat-icon>{{i + 1}}</span>
+      <select class="kind" aria-label="Тип шага" [ngModel]="step.kind" (ngModelChange)="changeKind(i, $event)">
+        <option *ngFor="let type of kinds" [value]="type.id" [disabled]="depth >= 4 && (type.id === 'if' || type.id === 'parallel')">{{type.name}}</option>
+      </select>
+      <button type="button" aria-label="Переместить выше" [disabled]="i === 0" (click)="move(i, i-1)"><mat-icon fontIcon="arrow_upward"></mat-icon></button>
+      <button type="button" aria-label="Переместить ниже" [disabled]="i === steps.length-1" (click)="move(i, i+1)"><mat-icon fontIcon="arrow_downward"></mat-icon></button>
+      <button type="button" aria-label="Удалить шаг" (click)="remove(i)"><mat-icon fontIcon="close"></mat-icon></button>
+    </div>
+    <div class="fields">
+      <ng-container *ngIf="step.kind !== 'delay' && step.kind !== 'parallel'">
+        <label *ngIf="layout.rooms.length">Комната
+          <select [ngModel]="rooms.get(step) || ''" (ngModelChange)="filterRoom(step, $event)">
+            <option value="">Все комнаты</option>
+            <option *ngFor="let room of layout.rooms" [value]="room.id">{{room.name}}</option>
+          </select>
+        </label>
+        <label>{{step.kind === 'command' ? 'Устройство, сцена или скрипт' : 'Устройство или датчик'}}
+          <select [ngModel]="step.entityId" (ngModelChange)="selectEntity(step, $event)">
+            <option value="" disabled>Выберите из каталога</option>
+            <option *ngIf="step.entityId && !device(step)" [value]="step.entityId">Недоступно · {{step.entityId}}</option>
+            <option *ngFor="let item of devices(step); trackBy: byId" [value]="item.id">{{label(item)}}</option>
+          </select>
+        </label>
+        <ng-container *ngIf="device(step) as item">
+          <ng-container *ngIf="step.kind === 'command'; else stateField">
+            <label>Действие
+              <select [ngModel]="step.action" (ngModelChange)="selectAction(step, $event)">
+                <option *ngIf="step.action && !item.capabilities.includes(step.action)" [value]="step.action" disabled>Недоступное действие</option>
+                <option *ngFor="let action of item.capabilities" [value]="action">{{names[action] || action}}</option>
+              </select>
+            </label>
+            <ng-container *ngFor="let c of item.controls">
+              <label *ngIf="c.action === step.action && c.type === 'colorPicker'">Цвет
+                <input type="color" [(ngModel)]="step.value" (ngModelChange)="changed.emit()">
+              </label>
+              <label *ngIf="c.action === step.action && (c.type === 'slider' || c.type === 'stepper')">
+                {{names[c.action]}} {{c.unit || ''}}
+                <div class="value">
+                  <input *ngIf="c.type === 'slider'" type="range" [min]="c.min ?? 0" [max]="c.max ?? 100"
+                         [step]="c.step ?? 1" [(ngModel)]="step.value" (ngModelChange)="changed.emit()">
+                  <input type="number" [attr.min]="c.min" [attr.max]="c.max" [step]="c.step ?? 1"
+                         [(ngModel)]="step.value" (ngModelChange)="changed.emit()">
+                </div>
+              </label>
+            </ng-container>
+          </ng-container>
+          <ng-template #stateField>
+            <label>{{step.kind === 'if' ? 'Если состояние равно' : 'Ждать до состояния'}}
+              <input type="text" list="scenario-states" maxlength="255" [(ngModel)]="step.state" (ngModelChange)="changed.emit()">
+              <small>Сейчас {{item.state}} {{item.unit}}</small>
+            </label>
+          </ng-template>
+        </ng-container>
+      </ng-container>
+      <label *ngIf="step.kind === 'delay' || step.kind === 'wait'">
+        {{step.kind === 'delay' ? 'Пауза, секунд' : 'Ждать не дольше, секунд'}}
+        <input type="number" min="1" max="3600" step="1" [(ngModel)]="step.seconds" (ngModelChange)="changed.emit()">
+      </label>
+    </div>
+    <ng-container *ngIf="step.steps">
+      <h4>{{step.kind === 'if' ? 'Тогда' : 'Одновременно · от 2 до 8 шагов'}}</h4>
+      <app-scenario-steps [parallel]="step.kind === 'parallel'" [steps]="step.steps" [catalog]="catalog"
+                          [layout]="layout" [depth]="depth+1" (changed)="changed.emit()"></app-scenario-steps>
+    </ng-container>
+    <ng-container *ngIf="step.otherwise">
+      <h4>Иначе · необязательно</h4>
+      <app-scenario-steps [steps]="step.otherwise" [catalog]="catalog" [layout]="layout"
+                          [depth]="depth+1" (changed)="changed.emit()"></app-scenario-steps>
+    </ng-container>
+  </article>
+</div>
+<button type="button" class="add" (click)="add()" [disabled]="steps.length >= (parallel ? 8 : 64)">
+  <mat-icon fontIcon="add"></mat-icon>Добавить шаг
+</button>
+<datalist *ngIf="depth === 1" id="scenario-states">
+  <option *ngFor="let s of states" [value]="s[0]">{{s[1]}}</option>
+</datalist>

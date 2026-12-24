@@ -8,6 +8,7 @@ import {
   SmartHomeEvent,
   SmartHomeLayout,
   SmartHomeScenario,
+  ScenarioRun,
 } from '../models/home.model';
 
 @Injectable()
@@ -39,8 +40,40 @@ export class HomeApiService {
     return this.api.push<SmartHomeScenario, SmartHomeScenario>('/api/SmartHome/scenarios', scenario);
   }
 
-  executeScenario(scenarioId: string): Observable<void> {
-    return this.api.push<void, Record<string, never>>(`/api/SmartHome/scenarios/${scenarioId}/execute`, {});
+  private scenarioUrl(id: string): string {
+    return '/api/SmartHome/scenarios/' + encodeURIComponent(id);
+  }
+
+  getScenario(id: string): Observable<SmartHomeScenario> {
+    return this.api.get<SmartHomeScenario>(this.scenarioUrl(id));
+  }
+
+  updateScenario(scenario: SmartHomeScenario): Observable<SmartHomeScenario> {
+    return this.api.put<SmartHomeScenario>(this.scenarioUrl(scenario.id), scenario);
+  }
+
+  deleteScenario(id: string): Observable<void> {
+    return this.api.delete<void>(this.scenarioUrl(id));
+  }
+
+  validateScenario(draft: SmartHomeScenario): Observable<void> {
+    return this.api.push<void>('/api/SmartHome/scenarios/validate', draft);
+  }
+
+  testScenario(draft: SmartHomeScenario): Observable<ScenarioRun> {
+    return this.api.push<ScenarioRun>('/api/SmartHome/scenarios/test', draft);
+  }
+
+  startScenario(id: string): Observable<ScenarioRun> {
+    return this.api.push<ScenarioRun>(this.scenarioUrl(id) + '/runs', {});
+  }
+
+  getRuns(): Observable<ScenarioRun[]> {
+    return this.api.get<ScenarioRun[]>('/api/SmartHome/scenario-runs');
+  }
+
+  stopRun(id: string): Observable<void> {
+    return this.api.push<void>('/api/SmartHome/scenario-runs/' + encodeURIComponent(id) + '/stop', {});
   }
 
   getAutomations(): Observable<SmartHomeAutomation[]> {

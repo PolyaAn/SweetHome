@@ -83,11 +83,39 @@ export interface SmartHomeScenarioAction {
   value?: number | string | boolean | null;
 }
 
+export type StepKind = 'command' | 'delay' | 'wait' | 'if' | 'parallel';
+
+export interface ScenarioStep {
+  kind?: StepKind;
+  entityId?: string;
+  action?: string;
+  value?: number | string | boolean | null;
+  seconds?: number;
+  state?: string;
+  steps?: ScenarioStep[];
+  otherwise?: ScenarioStep[];
+}
+
+export interface ScenarioRun {
+  id: string;
+  scenarioId: string | null;
+  name: string;
+  status: 'running' | 'completed' | 'failed' | 'cancelled' | 'interrupted';
+  startedAt: string;
+  finishedAt?: string;
+  error?: string;
+  steps: Array<{
+    path: string; kind: StepKind; label: string; status: string; action?: string;
+    value?: number | string | null; error?: string; condition?: boolean | null;
+  }>;
+}
+
 export interface SmartHomeScenario {
   id: string;
   name: string;
   icon: string;
-  actions: SmartHomeScenarioAction[];
+  pinned?: boolean;
+  actions: ScenarioStep[];
   createdAt?: string | null;
   updatedAt?: string | null;
 }

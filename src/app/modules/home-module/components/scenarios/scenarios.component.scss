@@ -1,0 +1,43 @@
+@use 'fields';
+
+:host { display: block; min-height: 100vh; color: #f9f1e6; background: #0a1219; }
+.page { max-width: 820px; margin: auto; padding: 16px 14px 32px; }
+header, footer, nav, .summary, .pin, .actions div, .icons { display: flex; align-items: center; gap: 8px; }
+header { justify-content: space-between; margin-bottom: 20px; }
+.quiet, footer > *, .last { background: transparent; padding: 0 6px; color: #bdcbd5; }
+.primary, .play, .chosen, nav .active { background: #ffa65f; color: #20170d; font-weight: 600; }
+.stop, .delete, .bad, .error { color: #ffa796; }
+.stop { background: #492627; }
+nav { margin-bottom: 16px; }
+nav button, .actions button { flex: 1; }
+.card { padding: 16px; border: 1px solid #293d4b; border-radius: 16px; background: #13212c; margin-bottom: 12px; }
+.settings { display: grid; gap: 16px; }
+.icons { flex-wrap: wrap; }
+.icons button { padding: 0; width: 40px; }
+.pin { font-size: 14px; cursor: pointer; }
+.pin input { width: 18px; height: 18px; }
+fieldset { margin: 0; min-width: 0; padding: 0; border: none; }
+h2 { font-size: 18px; margin: 22px 0 12px; }
+.name { flex: 1; min-width: 0; }
+strong, .result, p { overflow-wrap: anywhere; }
+small, .hint { display: block; color: #adc1ce; margin-top: 4px; }
+.symbol { color: #ffb268; width: 30px; height: 30px; font-size: 30px; }
+.play, .summary .stop { width: 46px; height: 46px; border-radius: 50%; }
+footer { margin: 12px 0 -6px; border-top: 1px solid #293d4b; padding-top: 6px; font-size: 14px; }
+.delete { margin-left: auto; }
+.last { font-size: 13px; padding: 0; }
+.empty { padding: 36px 12px; text-align: center; }
+.empty p { line-height: 1.5; color: #adc1ce; margin-bottom: 24px; }
+summary { cursor: pointer; }
+.result { border-top: 1px solid #293d4b; margin-top: 12px; padding-top: 12px; }
+details .stop, .test { margin-top: 14px; }
+.actions {
+  position: sticky; bottom: 0; z-index: 2; background: #0a1219; padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid #293d4b; margin-top: 18px;
+  p { margin: 0 0 10px; }
+  button { padding: 0 4px; min-height: 44px; }
+}
+@media (max-width: 400px) {
+  .actions div, footer { font-size: 13px; gap: 4px; }
+  .card { padding: 12px; }
+}

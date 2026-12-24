@@ -13,6 +13,7 @@ getTestBed().initTestEnvironment(
   platformBrowserDynamicTesting(),
 );
 
+import './app/modules/home-module/components/scenarios/scenarios.component.spec';
 import './app/modules/home-module/utils/home-widget-controls.spec';
 import './app/modules/home-module/services/home-facade.service.spec';
 import './app/modules/books-module/books.component.spec';

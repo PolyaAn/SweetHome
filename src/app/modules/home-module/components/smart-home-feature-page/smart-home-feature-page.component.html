@@ -1,9 +1,5 @@
 <main class="page">
-  <section class="toolbar" [class.with-back-link]="feature === 'scenarioCreate'">
-    <a routerLink="/home" class="back-link" *ngIf="feature === 'scenarioCreate'">
-      <mat-icon fontIcon="chevron_left"></mat-icon>
-      <span>Дом</span>
-    </a>
+  <section class="toolbar">
     <button type="button" [disabled]="loading || saving" (click)="load()">
       <mat-icon fontIcon="refresh"></mat-icon>
     </button>
@@ -14,58 +10,6 @@
   </section>
 
   <ng-container [ngSwitch]="feature">
-    <section class="panel" *ngSwitchCase="'scenarioCreate'">
-      <h2>Создание сценария</h2>
-      <form [formGroup]="scenarioForm" (ngSubmit)="createScenario()" class="form-grid">
-        <label>
-          <span>Название</span>
-          <input formControlName="name" autocomplete="off">
-        </label>
-        <label>
-          <span>Иконка</span>
-          <input formControlName="icon" autocomplete="off">
-        </label>
-        <label>
-          <span>Entity ID</span>
-          <input formControlName="entityId" autocomplete="off">
-        </label>
-        <label>
-          <span>Action</span>
-          <input formControlName="action" autocomplete="off">
-        </label>
-        <label>
-          <span>Value</span>
-          <input formControlName="value" autocomplete="off">
-        </label>
-        <button type="submit" [disabled]="saving">
-          <mat-icon fontIcon="save"></mat-icon>
-          <span>Сохранить</span>
-        </button>
-      </form>
-    </section>
-
-    <section class="panel" *ngSwitchCase="'scenarios'">
-      <div class="panel-title">
-        <a routerLink="/home/scenarios/create">
-          <mat-icon fontIcon="add"></mat-icon>
-          <span>Создать</span>
-        </a>
-      </div>
-
-      <div class="list" *ngIf="scenarios.length; else emptyScenarios">
-        <article class="item" *ngFor="let scenario of scenarios">
-          <span class="item-icon"><mat-icon [fontIcon]="scenario.icon || 'play_circle'"></mat-icon></span>
-          <div>
-            <strong>{{ scenario.name }}</strong>
-            <small>{{ scenario.actions.length }} действий</small>
-          </div>
-          <button type="button" [disabled]="savingId === scenario.id" (click)="executeScenario(scenario)">
-            <mat-icon fontIcon="play_arrow"></mat-icon>
-          </button>
-        </article>
-      </div>
-    </section>
-
     <section class="panel" *ngSwitchCase="'automations'">
       <form [formGroup]="automationForm" (ngSubmit)="createAutomation()" class="form-grid">
         <label>
@@ -135,10 +79,6 @@
     <mat-icon fontIcon="hourglass_empty"></mat-icon>
   </section>
 </main>
-
-<ng-template #emptyScenarios>
-  <p class="empty">Сценарии не найдены</p>
-</ng-template>
 
 <ng-template #emptyAutomations>
   <p class="empty">Автоматизации не найдены</p>

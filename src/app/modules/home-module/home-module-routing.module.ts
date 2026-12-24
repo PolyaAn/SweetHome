@@ -9,6 +9,7 @@ import { RoomDevicesPageComponent } from './components/room-devices-page/room-de
 import { CatalogAddPageComponent } from './components/catalog-add-page/catalog-add-page.component';
 import { AllWidgetsPageComponent } from './components/all-widgets-page/all-widgets-page.component';
 import { SmartHomeFeaturePageComponent } from './components/smart-home-feature-page/smart-home-feature-page.component';
+import { ScenariosComponent } from './components/scenarios/scenarios.component';
 
 const routes: Routes = [
   {
@@ -87,13 +88,18 @@ const routes: Routes = [
       },
       {
         path: 'scenarios',
-        component: SmartHomeFeaturePageComponent,
+        component: ScenariosComponent,
         data: {title: 'Сценарии', feature: 'scenarios'},
       },
       {
         path: 'scenarios/create',
-        component: SmartHomeFeaturePageComponent,
+        component: ScenariosComponent,
         data: {title: 'Создание сценария', feature: 'scenarioCreate'},
+      },
+      {
+        path: 'scenarios/:id/edit',
+        component: ScenariosComponent,
+        data: {title: 'Редактирование сценария', feature: 'scenarioEdit'},
       },
       {
         path: 'automations',

@@ -1,0 +1,29 @@
+@use 'fields';
+:host { display: block; min-width: 0; }
+.step {
+  position: relative; margin-bottom: 12px; padding: 12px; border-radius: 14px;
+  border: 1px solid #304554; background: #162631; color: #f9f1e6;
+}
+.head, .handle, .value { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.handle { cursor: grab; padding: 9px 5px 9px 0; color: #ffac63; font-size: 14px; font-weight: 600; }
+.head {
+  button { flex: 0 0 34px; min-height: 38px; background: transparent; padding: 0; color: #becfda; }
+  .kind { flex: 1; background: transparent; border: 0; font-size: 14px; font-weight: 600; padding: 0; }
+  option { background: #162631; }
+}
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.fields:not(:empty) { margin-top: 8px; }
+.value input[type=range] { padding: 0; }
+.value input[type=range] + input { width: 85px; }
+h4 { font-size: 12px; letter-spacing: .03em; color: #ffb775; margin: 16px 0 8px; }
+.add { width: 100%; background: #12222c; color: #fdaf6a; border: 1px dashed #95653c; min-height: 46px; }
+.cdk-drag-placeholder { opacity: .28; }
+.cdk-drag-preview { box-shadow: 0 8px 26px #0006; }
+@media (max-width: 500px) {
+  .step { padding: 8px; }
+  .head { gap: 0; }
+  .head button { flex-basis: 30px; }
+  :host-context(.step) .head { flex-wrap: wrap; }
+  :host-context(.step) .kind { order: 2; flex-basis: 100%; }
+  :host-context(.step) .handle { margin-right: auto; }
+}

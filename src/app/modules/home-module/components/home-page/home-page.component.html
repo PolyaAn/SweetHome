@@ -33,6 +33,29 @@
       </ng-container>
     </section>
 
+    <ng-container *ngIf="shortcuts$ | async as shortcuts">
+      <section class="shortcuts" *ngIf="shortcuts.length && !state.loading">
+        <a routerLink="/home/scenarios" [queryParams]="{history: 1}">История</a>
+        <h3>Быстрый запуск</h3>
+        <div>
+          <button *ngFor="let shortcut of shortcuts" [disabled]="state.saving"
+                  (click)="facade.quickRun(shortcut.item.id, shortcut.run?.status === 'running' ? shortcut.run?.id : undefined)" [class.running]="shortcut.run?.status === 'running'">
+            <mat-icon [fontIcon]="shortcut.run?.status === 'running' ? 'stop' : 'play_arrow'"></mat-icon>
+            <span>{{ shortcut.item.name }}
+              <small [ngSwitch]="shortcut.run?.status">
+                <ng-container *ngSwitchCase="'running'">Остановить</ng-container>
+                <ng-container *ngSwitchCase="'failed'">Ошибка запуска</ng-container>
+                <ng-container *ngSwitchCase="'completed'">Выполнено</ng-container>
+                <ng-container *ngSwitchCase="'cancelled'">Остановлен</ng-container>
+                <ng-container *ngSwitchCase="'interrupted'">Прерван</ng-container>
+                <ng-container *ngSwitchDefault>Запустить</ng-container>
+              </small>
+            </span>
+          </button>
+        </div>
+      </section>
+    </ng-container>
+
     <section class="menu-list" *ngIf="!state.loading; else menuSkeleton">
       <a *ngFor="let item of menuItems" [routerLink]="catalogCount(item, dashboard) ? item.route + '/add' : item.route" class="menu-row">
         <span class="menu-icon" [ngClass]="item.color">

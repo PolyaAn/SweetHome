@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { Injectable, OnDestroy } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { BehaviorSubject, catchError, combineLatest, EMPTY, finalize, map, Observable, of, Subject, switchMap, tap, timeout, timer } from 'rxjs';
 import {
   HomeAssistantCatalogWidget,
@@ -11,6 +12,7 @@ import {
   SmartHomeLayout,
   SmartHomeRoom,
   SmartHomeScenario,
+  ScenarioRun,
   SmartHomeWidget,
   WidgetVm,
 } from '../models/home.model';
@@ -26,7 +28,13 @@ const EMPTY_LAYOUT: SmartHomeLayout = {
 const ERROR_VISIBLE_TIMEOUT_MS = 40000;
 
 @Injectable()
-export class HomeFacadeService {
+export class HomeFacadeService implements OnDestroy {
+  private readonly runsSubject = new BehaviorSubject<ScenarioRun[]>([]);
+  readonly runs$ = this.runsSubject.asObservable();
+  private runsRequest?: Subscription;
+  private destroyed = false;
+  private poll?: Subscription;
+  private watchingRuns = false;
   private readonly layoutSubject = new BehaviorSubject<SmartHomeLayout>(EMPTY_LAYOUT);
   private readonly catalogSubject = new BehaviorSubject<HomeAssistantCatalogWidget[]>([]);
   private readonly pendingChanges = new Map<string, HomeAssistantCatalogWidget | null>();
@@ -95,7 +103,18 @@ export class HomeFacadeService {
   }
 
   private onMessage(message: HomeRealtimeMessage): void {
+    if (message.type === 'SCENARIOS_CHANGED') {
+      this.refreshScenarios();
+      return;
+    }
+    if (['SCENARIO_STARTED', 'SCENARIO_PROGRESS', 'SCENARIO_FINISHED'].includes(message.type)) {
+      const run = message.payload as unknown as ScenarioRun;
+      if (run?.id && Array.isArray(run.steps)) this.recordRun(run);
+      if (message.type === 'SCENARIO_FINISHED' && !this.uiStateSubject.value.realtimeConnected) this.refreshCatalog();
+      return;
+    }
     if (message.type === 'HA_CONNECTION') {
+      if (this.watchingRuns) this.refreshRuns();
       const connected = (message.payload as {connected?: boolean})?.connected === true;
       this.patchState({realtimeConnected: connected});
       if (connected) this.refreshCatalog();
@@ -133,6 +152,72 @@ export class HomeFacadeService {
     }
   }
 
+  quickRun(id: string, activeId?: string): void {
+    if (this.uiStateSubject.value.saving) return;
+    const request: Observable<void> = activeId
+      ? this.api.stopRun(activeId).pipe(tap(() => this.refreshRuns()))
+      : this.api.startScenario(id).pipe(tap(run => this.trackStart(run)), map(() => undefined));
+    this.patchState({saving: true, error: null});
+    request.pipe(finalize(() => this.patchState({saving: false}))).subscribe({
+      error: () => {
+        this.patchState({error: 'Не удалось выполнить запрос. Проверьте историю сценариев.'});
+        this.refreshRuns();
+      },
+    });
+  }
+
+  refreshScenarios(): void {
+    this.api.getScenarios().subscribe({
+      next: items => this.scenariosSubject.next(items),
+      error: () => this.patchState({error: 'Не удалось обновить сценарии'}),
+    });
+  }
+
+  refreshRuns(): void {
+    this.watchingRuns = true;
+    if (this.destroyed || this.runsRequest && !this.runsRequest.closed) return;
+    const before = new Set(this.runsSubject.value);
+    this.runsRequest = this.api.getRuns().pipe(timeout(15000)).subscribe({
+      next: runs => {
+        // Preserve only socket updates that arrived while this snapshot was in flight.
+        const updates = this.runsSubject.value.filter(run => !before.has(run));
+        this.setRuns([...updates, ...runs.filter(run => !updates.some(update => update.id === run.id))]);
+      },
+      error: () => this.patchState({error: 'Не удалось получить историю запусков'}),
+    });
+  }
+
+  private setRuns(runs: ScenarioRun[]): void {
+    if (this.destroyed) return;
+    runs.sort((a, b) => Number(b.status === 'running') - Number(a.status === 'running')
+      || Date.parse(b.startedAt) - Date.parse(a.startedAt));
+    this.runsSubject.next(runs.slice(0, 50));
+    if (runs.some(run => run.status === 'running')) {
+      this.poll ??= timer(3000, 3000).subscribe(() => this.refreshRuns());
+    } else {
+      this.poll?.unsubscribe();
+      this.poll = undefined;
+    }
+  }
+
+  private recordRun(run: ScenarioRun): void {
+    const current = this.runsSubject.value.find(item => item.id === run.id);
+    if (current && current.status !== 'running') return;
+    this.setRuns([run, ...this.runsSubject.value.filter(item => item.id !== run.id)]);
+  }
+
+  trackStart(run: ScenarioRun): void {
+    // A very short run can finish on the socket before its HTTP response.
+    if (!this.runsSubject.value.some(item => item.id === run.id)) this.recordRun(run);
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    this.runsRequest?.unsubscribe();
+    this.poll?.unsubscribe();
+    this.clearErrorTimer();
+  }
+
   private isCurrent(previous: HomeAssistantCatalogWidget | undefined, next: HomeAssistantCatalogWidget): boolean {
     return !previous || !(Date.parse(previous.lastUpdated) > Date.parse(next.lastUpdated));
   }
@@ -149,13 +234,17 @@ export class HomeFacadeService {
 
     return combineLatest([
       this.api.getLayout(),
-      this.api.getScenarios().pipe(catchError(() => of([]))),
+      this.api.getScenarios().pipe(catchError(() => {
+        this.patchState({error: 'Не удалось загрузить сценарии'});
+        return of(this.scenariosSubject.value);
+      })),
       this.api.getAutomations().pipe(catchError(() => of([]))),
       this.api.getEvents().pipe(catchError(() => of([]))),
     ]).pipe(
       tap(([layout, scenarios, automations, events]) => {
         this.layoutSubject.next(this.normalizeLayout(layout));
         this.scenariosSubject.next(scenarios);
+        if (scenarios.some(item => item.pinned)) this.refreshRuns();
         this.automationsSubject.next(automations);
         this.eventsSubject.next(events);
       }),

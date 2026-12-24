@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { Observable } from 'rxjs';
+import { combineLatest, map, Observable } from 'rxjs';
 import { HomeDashboardVm, HomeUiState, WidgetVm } from '../../models/home.model';
 import {
   countText,
@@ -32,6 +32,11 @@ type MenuItem = {
 export class HomePageComponent {
   readonly dashboard$: Observable<HomeDashboardVm> = this.facade.dashboard$;
   readonly uiState$: Observable<HomeUiState> = this.facade.uiState$;
+  readonly shortcuts$ = combineLatest([this.facade.scenarios$, this.facade.runs$]).pipe(
+    map(([items, runs]) => items.filter(item => item.pinned).map(item => ({
+      item, run: runs.find(run => run.scenarioId === item.id),
+    }))),
+  );
   readonly menuItems: MenuItem[] = [
     {label: 'Комнаты', icon: 'meeting_room', route: '/home/rooms', color: 'orange', countKey: 'visibleRoomCount', forms: ROOM_FORMS},
     {label: 'Устройства', icon: 'power', route: '/home/devices', color: 'blue', countKey: 'deviceCount', forms: DEVICE_FORMS},
@@ -41,7 +46,7 @@ export class HomePageComponent {
     {label: 'Журнал событий', icon: 'history', route: '/home/events', color: 'orange', countKey: 'eventCount', forms: EVENT_FORMS},
   ];
 
-  constructor(private facade: HomeFacadeService) {
+  constructor(readonly facade: HomeFacadeService) {
   }
 
   reload(): void {

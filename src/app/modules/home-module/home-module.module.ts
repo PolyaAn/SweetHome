@@ -13,6 +13,10 @@ import { CatalogAddPageComponent } from './components/catalog-add-page/catalog-a
 import { UnsupportedPageComponent } from './components/unsupported-page/unsupported-page.component';
 import { AllWidgetsPageComponent } from './components/all-widgets-page/all-widgets-page.component';
 import { SmartHomeFeaturePageComponent } from './components/smart-home-feature-page/smart-home-feature-page.component';
+import { DragDropModule } from '@angular/cdk/drag-drop';
+import { FormsModule } from '@angular/forms';
+import { ScenariosComponent } from './components/scenarios/scenarios.component';
+import { ScenarioStepsComponent } from './components/scenarios/scenario-steps.component';
 import { HomeApiService } from './services/home-api.service';
 
 @NgModule({
@@ -27,10 +31,14 @@ import { HomeApiService } from './services/home-api.service';
     UnsupportedPageComponent,
     AllWidgetsPageComponent,
     SmartHomeFeaturePageComponent,
+    ScenariosComponent,
+    ScenarioStepsComponent,
   ],
   imports: [
     CommonModule,
     ReactiveFormsModule,
+    FormsModule,
+    DragDropModule,
     MatIconModule,
     HomeModuleRoutingModule,
   ],
